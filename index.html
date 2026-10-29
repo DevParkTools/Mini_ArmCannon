@@ -139,7 +139,7 @@ function flags(a) {
   return r;
 }
 function saveSlot() {
-  SLOTS[slot] = {c: sel, a: arm[sel], up: upg.slice(), lv: lives, cl: flags(cleared), ht: flags(ht), wp: flags(wp), cw: cw};
+  SLOTS[slot] = {c: sel, a: arm[sel], up: upg.slice(), lv: lives, cl: flags(cleared), ht: flags(ht), wp: flags(wp), cw: cw, po: flags(owned), pe: eq.slice()};
   writeSlots();
 }
 function loadSlot(n) {
@@ -154,6 +154,8 @@ function loadSlot(n) {
   ht = d.ht || [];
   wp = d.wp || [];
   cw = typeof d.cw === 'number' ? d.cw : -1;
+  owned = d.po || [];
+  eq = (d.pe || []).filter(function (i) { return owned[i]; }).slice(0, 2);
   autoFin = false;
   applyUpg();
 }
@@ -171,6 +173,8 @@ function newGame(i, a) {
   ht = [];
   wp = [];
   cw = -1;
+  owned = [];
+  eq = [];
   applyUpg();
 }
 
@@ -311,42 +315,154 @@ function drawHUD() {
   }
 }
 
+var SSBG = null, SSG = [], SPG = [], SSH = [], SSE = function () { pressed.Enter = true; };
+var NXY = [[30, 30], [82, 22], [130, 40], [184, 26], [48, 70], [100, 64], [148, 78], [198, 66]];
+var LAND = [[14, 20, 44, 26], [26, 38, 36, 22], [56, 14, 56, 28], [94, 36, 40, 24], [118, 22, 50, 34], [158, 18, 50, 24], [174, 40, 40, 28], [34, 62, 48, 22], [88, 56, 60, 28], [138, 66, 60, 18], [184, 56, 34, 26]];
+
+function mkSel(n) {
+  return function () { if (stSel === n) pressed.Enter = true; else stSel = n; };
+}
+
+function drawBossPortrait(n, x, y, w, h) {
+  var S = STAGES[n], d = BOS[n] || BOS[0], sc = Math.min(h / (d.h * 0.78), w / (d.w * 0.95)), i, q, pass, col, bob = Math.floor(Math.sin(t / 18 + n) * 1.5);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.translate(Math.floor(x + (w - d.w * sc) / 2), y + 4 + bob);
+  ctx.scale(sc, sc);
+  for (pass = 0; pass < 2; pass++) {
+    for (i = 0; i < d.parts.length; i++) {
+      q = d.parts[i];
+      if (pass === 0) {
+        ctx.fillStyle = '#10131f';
+        ctx.fillRect(q[0] - 1, q[1] - 1, q[2] + 2, q[3] + 2);
+      } else {
+        col = q[4] === 0 ? S.c : q[4] === 1 ? S.e : q[4] === 2 ? (Math.floor(t / 30) % 2 ? '#fff' : '#f33') : q[4] === 3 ? '#fff' : '#ffe36b';
+        ctx.fillStyle = col;
+        ctx.fillRect(q[0], q[1], q[2], q[3]);
+      }
+    }
+  }
+  ctx.restore();
+}
+
 function drawStageSel() {
-  var i, n;
-  ctx.fillStyle = '#05051a';
+  var i, n, c, px, py, S, on, g, nx, ny, bx, bh;
+  if (!SSBG) {
+    SSBG = ctx.createLinearGradient(0, 0, 0, H);
+    SSBG.addColorStop(0, '#070c1e');
+    SSBG.addColorStop(1, '#1a2a48');
+  }
+  ctx.fillStyle = SSBG;
   ctx.fillRect(0, 0, W, H);
-  for (i = 0; i < 40; i++) {
-    ctx.fillStyle = (i + Math.floor(t / 20)) % 7 === 0 ? '#fff' : '#557';
-    ctx.fillRect((i * 97) % W, (i * 53) % H, 1, 1);
-  }
-  drawText('STAGE SELECT', W / 2, 40, 24, '#8cf', 'center');
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (i = 0; i < H; i += 6) ctx.fillRect(0, i, W, 1);
   for (n = 0; n < 8; n++) {
-    var S = STAGES[n], cx = 30 + (n % 4) * 112, cy = 56 + Math.floor(n / 4) * 84, on = stSel === n;
-    ctx.fillStyle = S.a;
-    ctx.fillRect(cx, cy, 104, 35);
-    ctx.fillStyle = S.b;
-    ctx.fillRect(cx, cy + 35, 104, 21);
-    ctx.fillStyle = S.k;
-    for (i = 0; i < 6; i++) ctx.fillRect(cx + 4 + i * 17, cy + 52 - ((i * 37 + n * 11) % 30), 12, 30);
-    ctx.fillStyle = S.l;
-    for (i = 0; i < 6; i++) ctx.fillRect(cx + 7 + i * 17, cy + 40 - ((i * 37 + n * 11) % 30) + 6, 3, 3);
-    ctx.fillStyle = S.c;
-    ctx.fillRect(cx + 78, cy + 14, 18, 28);
-    ctx.fillStyle = '#10131f';
-    ctx.fillRect(cx, cy + 56, 104, 18);
-    drawText(S.n, cx + 52, cy + 69, 11, '#fff', 'center');
-    if (cleared[n]) { drawText('✔', cx + 98, cy + 14, 12, '#6f6', 'right'); }
-    ctx.strokeStyle = on ? (Math.floor(t / 10) % 2 ? '#ff0' : '#fff') : '#334';
+    S = STAGES[n];
+    on = stSel === n;
+    px = 8 + (n % 4) * 118;
+    py = n < 4 ? 4 : 182;
+    if (!SSG[n]) {
+      g = ctx.createLinearGradient(0, py, 0, py + 66);
+      g.addColorStop(0, S.a);
+      g.addColorStop(1, S.b);
+      SSG[n] = g;
+    }
+    ctx.fillStyle = SSG[n];
+    ctx.fillRect(px, py, 114, 66);
+    drawBossPortrait(n, px, py, 114, 66);
+    if (!on) {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(px, py, 114, 66);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(px, py + 52, 114, 14);
+    drawText(BN[n], px + 57, py + 63, 9, on ? '#ffe36b' : '#aab', 'center');
+    if (cleared[n]) drawText('CLEAR', px + 110, py + 11, 8, '#6f6', 'right');
+    ctx.strokeStyle = on ? (Math.floor(t / 10) % 2 ? '#ff0' : '#fff') : '#334a6a';
     ctx.lineWidth = on ? 3 : 1;
-    ctx.strokeRect(cx, cy, 104, 74);
-    (function (k) { reg(cx, cy, 104, 74, function () { if (stSel === k) pressed.Enter = true; else stSel = k; }); })(n);
+    ctx.strokeRect(px + 0.5, py + 0.5, 113, 65);
+    reg(px, py, 114, 66, SSH[n] || (SSH[n] = mkSel(n)));
   }
-  drawText(hint('←→↑↓ 선택   ENTER 출격   E 파츠 장착   ESC 메인 화면', '스테이지를 탭하세요 (한 번 더 탭하면 출격)'), W / 2 - 40, 258, 10, '#889', 'center');
-  ctx.fillStyle = 'rgba(80,140,255,0.25)'; ctx.fillRect(W - 108, H - 34, 100, 26); ctx.strokeStyle = '#8cf'; ctx.lineWidth = 1; ctx.strokeRect(W - 108, H - 34, 100, 26);
-  drawText('파츠 장착 [E]', W - 58, H - 17, 11, '#cfe', 'center');
-  reg(W - 108, H - 34, 100, 26, function () { pressed.KeyE = true; });
-  reg(8, 8, 70, 26, function () { pressed.Backspace = true; });
-  drawText('◀ 뒤로', 14, 26, 12, '#8cf');
+  ctx.fillStyle = '#06161e';
+  ctx.fillRect(8, 76, 228, 100);
+  ctx.fillStyle = 'rgba(90,230,255,0.22)';
+  for (i = 0; i < 228; i += 12) ctx.fillRect(8 + i, 76, 1, 100);
+  for (i = 0; i < 100; i += 12) ctx.fillRect(8, 76 + i, 228, 1);
+  ctx.fillStyle = 'rgba(60,200,90,0.5)';
+  for (i = 0; i < LAND.length; i++) ctx.fillRect(8 + LAND[i][0], 76 + LAND[i][1], LAND[i][2], LAND[i][3]);
+  for (n = 0; n < 8; n++) {
+    nx = 8 + NXY[n][0];
+    ny = 76 + NXY[n][1];
+    ctx.fillStyle = '#10131f';
+    ctx.fillRect(nx - 1, ny - 1, 10, 10);
+    ctx.fillStyle = stSel === n && Math.floor(t / 8) % 2 ? '#fff' : cleared[n] ? '#6f6' : STAGES[n].c;
+    ctx.fillRect(nx, ny, 8, 8);
+  }
+  nx = 8 + NXY[stSel][0];
+  ny = 76 + NXY[stSel][1];
+  bx = Math.max(10, Math.min(148, nx - 38));
+  ctx.fillStyle = 'rgba(10,60,30,0.92)';
+  ctx.fillRect(bx, ny - 18, 84, 14);
+  ctx.strokeStyle = '#6f6';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx + 0.5, ny - 17.5, 83, 13);
+  drawText(STAGES[stSel].n, bx + 42, ny - 7, 10, '#cfc', 'center');
+  if (ch) {
+    drawText(ch.name, 14, 171, 9, '#9fe');
+    drawText('LIFE x', 190, 171, 9, '#ccd');
+    drawText(lives, 218, 171, 9, '#fff');
+  }
+  ctx.strokeStyle = '#2a6a7a';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(9, 77, 226, 98);
+  S = STAGES[stSel];
+  if (!SPG[stSel]) {
+    g = ctx.createLinearGradient(0, 76, 0, 176);
+    g.addColorStop(0, S.a);
+    g.addColorStop(1, S.b);
+    SPG[stSel] = g;
+  }
+  ctx.fillStyle = SPG[stSel];
+  ctx.fillRect(244, 76, 228, 100);
+  for (i = 0; i < 13; i++) {
+    bh = 16 + ((i * 37 + stSel * 11) % 52);
+    ctx.fillStyle = S.k;
+    ctx.fillRect(248 + i * 17, 162 - bh, 14, bh);
+    ctx.fillStyle = S.l;
+    ctx.fillRect(251 + i * 17, 166 - bh, 3, 3);
+    ctx.fillRect(258 + i * 17, 174 - bh, 3, 3);
+  }
+  ctx.fillStyle = S.g;
+  ctx.fillRect(244, 160, 228, 16);
+  ctx.fillStyle = S.u;
+  ctx.fillRect(244, 160, 228, 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(244, 76, 228, 16);
+  drawText('STAGE', 252, 88, 9, '#cde');
+  drawText(stSel + 1, 288, 88, 9, '#ffe36b');
+  if (owned[stSel]) drawText('파츠 획득', 466, 88, 9, '#6f6', 'right');
+  else if (cleared[stSel]) drawText('CLEAR', 466, 88, 9, '#6f6', 'right');
+  drawTextO(S.n, 252, 173, 13, '#fff');
+  drawText(BN[stSel], 466, 173, 10, '#ffe36b', 'right');
+  ctx.strokeStyle = '#8cf';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(245, 77, 226, 98);
+  reg(244, 76, 228, 100, SSE);
+  drawText(hint('←→↑↓ 선택   ENTER 출격', '스테이지를 탭하세요 (한 번 더 탭하면 출격)'), W / 2, 263, 9, '#889', 'center');
+  ctx.fillStyle = 'rgba(80,140,255,0.25)';
+  ctx.fillRect(W - 104, 250, 96, 18);
+  ctx.strokeStyle = '#8cf';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(W - 104, 250, 96, 18);
+  drawText('파츠 장착 [E]', W - 56, 263, 10, '#cfe', 'center');
+  reg(W - 104, 250, 96, 18, function () { pressed.KeyE = true; });
+  ctx.fillStyle = 'rgba(80,140,255,0.25)';
+  ctx.fillRect(8, 250, 70, 18);
+  ctx.strokeRect(8, 250, 70, 18);
+  drawText('◀ 뒤로', 43, 263, 10, '#8cf', 'center');
+  reg(8, 250, 70, 18, function () { pressed.Backspace = true; });
 }
 
 function setKey(c, d) {
@@ -377,13 +493,12 @@ var PARTS = [
 ];
 var npc = null, cfBack = 'stage', eqBack = 'title', owned = [], eq = [], conf = 1, stShow = 0, showIdx = 0, HIT = [], eqSel = 0, TB = null, tvKey = '';
 function hasP(i) { return eq.indexOf(i) >= 0; }
-function loadParts() {
-  try {
-    var d = JSON.parse(localStorage.getItem('nh_parts') || 'null');
-    if (d) { owned = d.o || []; eq = (d.e || []).filter(function (i) { return owned[i]; }).slice(0, 2); }
-  } catch (e) {}
+function saveParts() {
+  if (!SLOTS[slot]) return;
+  SLOTS[slot].po = flags(owned);
+  SLOTS[slot].pe = eq.slice();
+  writeSlots();
 }
-function saveParts() { try { localStorage.setItem('nh_parts', JSON.stringify({o: owned, e: eq})); } catch (e) {} }
 function toggleEquip(i) {
   var k = eq.indexOf(i);
   if (!owned[i]) { tone(150, 100, 0.2, 'square', 0.08); return; }
@@ -391,6 +506,7 @@ function toggleEquip(i) {
   else if (eq.length >= 2) { tone(150, 100, 0.2, 'square', 0.08); return; }
   else eq.push(i);
   saveParts();
+  applyUpg();
   tone(700, 1000, 0.08, 'square', 0.06);
 }
 function reg(x, y, w, h, fn) { HIT.push({x: x, y: y, w: w, h: h, fn: fn}); }
@@ -778,42 +894,73 @@ function drawTextO(s2, x, y, size, c, al) {
   ctx.fillText(s2, x, y);
 }
 
+var TGB = null, TGP = null, TGN = null, TGH = null, TGG = null, TMH = [], TML = ['GAME START', 'CONTINUE', 'OPTION'];
+
+function hasSave() { return !!(SLOTS[0] || SLOTS[1] || SLOTS[2]); }
+
+function mkTm(k) {
+  return function () {
+    if (tm === k) pressed.Enter = true;
+    else if (k !== 1 || hasSave()) tm = k;
+  };
+}
+
 function drawTitle() {
-  var i, x, bh, wy, q = Math.floor(t * 0.4 / 48), g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#05051a');
-  g.addColorStop(1, '#2a1250');
-  ctx.fillStyle = g;
+  var i, x, y, col, ok = hasSave();
+  if (!TGB) {
+    TGB = ctx.createLinearGradient(0, 0, 0, H);
+    TGB.addColorStop(0, '#02030c');
+    TGB.addColorStop(1, '#0a1233');
+    TGP = ctx.createRadialGradient(110, 250, 10, 60, 340, 190);
+    TGP.addColorStop(0, '#4a8ae0');
+    TGP.addColorStop(0.35, '#1a3f86');
+    TGP.addColorStop(1, '#030820');
+    TGG = ctx.createRadialGradient(150, 173, 0, 150, 173, 46);
+    TGG.addColorStop(0, 'rgba(255,255,255,0.95)');
+    TGG.addColorStop(0.3, 'rgba(160,210,255,0.5)');
+    TGG.addColorStop(1, 'rgba(160,210,255,0)');
+    TGN = ctx.createLinearGradient(0, 62, 0, 106);
+    TGN.addColorStop(0, '#a8ecff');
+    TGN.addColorStop(1, '#2f6bff');
+    TGH = ctx.createLinearGradient(0, 112, 0, 146);
+    TGH.addColorStop(0, '#ffffff');
+    TGH.addColorStop(1, '#7f93bf');
+  }
+  ctx.fillStyle = TGB;
   ctx.fillRect(0, 0, W, H);
-  for (i = 0; i < 50; i++) {
-    ctx.fillStyle = (i + Math.floor(t / 15)) % 6 === 0 ? '#fff' : '#668';
-    ctx.fillRect((i * 97) % W, (i * 53) % 150, 1, 1);
+  for (i = 0; i < 70; i++) {
+    ctx.fillStyle = (i + Math.floor(t / 15)) % 6 === 0 ? '#fff' : '#557';
+    ctx.fillRect((i * 97) % W, (i * 53) % 200, i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1);
   }
-  ctx.fillStyle = '#120c30';
-  for (i = 0; i < 12; i++) {
-    x = i * 48 - (t * 0.4) % 48 - 20;
-    bh = 60 + ((i + q) * 37) % 90;
-    ctx.fillRect(Math.floor(x), 230 - bh, 40, bh + 40);
-  }
-  ctx.fillStyle = '#7d5cff';
-  for (i = 0; i < 12; i++) {
-    x = i * 48 - (t * 0.4) % 48 - 20;
-    bh = 60 + ((i + q) * 37) % 90;
-    for (wy = 230 - bh + 8; wy < 222; wy += 14) {
-      if (((i + q) * 13 + wy) % 3 !== 0) ctx.fillRect(Math.floor(x) + 8, wy, 4, 4);
-    }
-  }
-  ctx.fillStyle = '#1a1440';
-  ctx.fillRect(0, 230, W, 40);
-  ctx.fillStyle = '#5a4aa8';
-  ctx.fillRect(0, 230, W, 2);
-  drawTextO('NEO', W / 2, 100, 56, Math.floor(t / 20) % 2 ? '#8cf' : '#aef', 'center');
-  drawTextO('HUNTERS', W / 2, 142, 40, '#fff', 'center');
-  var M = ['START', 'EQUIP', 'OPTION'];
+  ctx.fillStyle = TGP;
+  ctx.beginPath();
+  ctx.arc(60, 340, 190, 0, 6.2832);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(150,210,255,0.85)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t / 25);
+  ctx.fillStyle = TGG;
+  ctx.fillRect(100, 123, 100, 100);
+  ctx.globalAlpha = 1;
+  ctx.save();
+  ctx.transform(1, 0, -0.2, 1, 28, 0);
+  drawTextO('NEO', W / 2, 104, 50, TGN, 'center');
+  drawTextO('HUNTERS', W / 2, 146, 38, TGH, 'center');
+  ctx.restore();
+  ctx.fillStyle = '#6fd8ff';
+  ctx.fillRect(W / 2 - 96, 153, 120, 2);
+  ctx.fillStyle = '#ff9a2a';
+  ctx.fillRect(W / 2 + 28, 153, 68, 2);
   for (i = 0; i < 3; i++) {
-    drawTextO((tm === i ? '▶ ' : '   ') + M[i], W / 2, 180 + i * 24, 16, tm === i ? '#ff0' : '#ccc', 'center');
-    (function (k) { reg(W / 2 - 70, 180 + k * 24 - 18, 140, 24, function () { if (tm === k) pressed.Enter = true; else tm = k; }); })(i);
+    y = 192 + i * 22;
+    col = i === 1 && !ok ? '#4a5470' : tm === i ? '#fff' : '#8896b8';
+    drawTextO(TML[i], W / 2, y, 14, col, 'center');
+    if (tm === i && Math.floor(t / 20) % 2 === 0) drawTextO('▶', W / 2 - 74, y, 12, '#ff0', 'center');
+    reg(W / 2 - 70, y - 16, 140, 22, TMH[i] || (TMH[i] = mkTm(i)));
   }
-  drawText(hint('↑↓ 선택   ENTER 확인', '메뉴를 탭하세요'), W / 2, 262, 10, '#889', 'center');
+  drawText(hint('↑↓ 선택   ENTER 확인', '메뉴를 탭하세요'), W / 2, 252, 9, '#889', 'center');
+  drawText('© DEVPARK', W / 2, 265, 9, '#6a7898', 'center');
 }
 
 function drawOption() {
@@ -1044,30 +1191,111 @@ function npcHurt(d) {
     npc.t = 0;
     owned[npc.stage] = true;
     saveParts();
-    mA = 'RESCUED!';
-    mB = PARTS[npc.stage].n + ' 획득';
-    capT = 170;
     tone(500, 1800, 0.5, 'triangle', 0.13);
     burst(npc.x + 9, npc.y + 12, '#ffe36b', 24, 6);
+    startTalk(npc.stage);
   }
 }
 
+function npcOk(k) {
+  var s, c;
+  if (k <= 0 || k >= SURF.length - 1) return null;
+  s = SURF[k];
+  if (!RCH[k] && !(MR && MR.tower && s.y < MR.y)) return null;
+  if (s.w < 80) return null;
+  c = {x: s.x + Math.floor(s.w / 2) - 9, y: s.y - 28, w: 18, h: 28};
+  if (hit(c.x - 2, c.y - 6, c.w + 4, c.h + 6)) return null;
+  if (MR && c.x > MR.x - 40 && c.x < MR.x + MR.w + 40 && Math.abs(c.y - MR.y) < 200) return null;
+  if (hrt && Math.abs(c.x - hrt.x) + Math.abs(c.y - hrt.y) < 120) return null;
+  if (Math.abs(c.x - SX) + Math.abs(c.y - SY) < 500) return null;
+  return c;
+}
+
 function placeNpc(i) {
-  var n = SURF.length, k, s, c, kk;
+  var n = SURF.length, k, c = null, a = Math.floor(n * 0.72);
   npc = null;
   if (owned[i] || n < 4) return;
-  for (kk = 0; kk < n; kk++) {
-    k = (Math.floor(n * 0.35) + kk) % n;
-    if (k === 0 || k === n - 1 || !RCH[k]) continue;
-    s = SURF[k];
-    if (s.w < 80) continue;
-    c = {x: s.x + Math.floor(s.w / 2) - 9, y: s.y - 28, w: 18, h: 28};
-    if (hit(c.x - 2, c.y - 6, c.w + 4, c.h + 6)) continue;
-    if (MR && c.x > MR.x - 40 && c.x < MR.x + MR.w + 40 && Math.abs(c.y - MR.y) < 200) continue;
-    if (Math.abs(c.x - SX) + Math.abs(c.y - SY) < 260) continue;
-    npc = {x: c.x, y: c.y, w: 18, h: 28, hp: 6, mx: 6, free: false, t: 0, ci: 0, sid: -1, stage: i};
-    return;
+  for (k = a; k < n - 1 && !c; k++) c = npcOk(k);
+  for (k = a - 1; k >= Math.floor(n * 0.5) && !c; k--) c = npcOk(k);
+  if (!c) return;
+  npc = {x: c.x, y: c.y, w: 18, h: 28, hp: 6, mx: 6, free: false, t: 0, ci: 0, sid: -1, stage: i};
+}
+
+var TKL = [], TKI = 0, TKC = 0, TKT = 0, TKS = 0, TKG = null;
+var TKF = [
+  ['거미줄 같은 통로에 갇혀서', '꼼짝도 못 하고 있었어요.'],
+  ['덩굴 정원 한가운데서', '길을 잃었지 뭐예요.'],
+  ['번개가 칠 때마다 정말', '무서웠어요.'],
+  ['용광로 열기에 쓰러지기', '직전이었어요.'],
+  ['하늘 위에서는 도움을 청할 곳이', '없었어요.'],
+  ['포자 때문에 숨쉬기도', '힘들었어요.'],
+  ['칼날 덩굴이 사방에 가득해서', '움직일 수 없었어요.'],
+  ['얼어붙은 부두에서 몇 시간째', '떨고 있었어요.']
+];
+
+function loadTalkLine() {
+  var r = TKL[TKI];
+  TKC = 0;
+  TKT = r[0].length + (r[1] ? r[1].length : 0);
+}
+
+function startTalk(i) {
+  TKS = i;
+  TKL = [
+    ['살았다! 덕분에 살았어요.', '정말 고마워요, 헌터님.'],
+    TKF[i],
+    ['답례로 이 파츠를 드릴게요.', '▶ ' + PARTS[i].n],
+    [PARTS[i].d, hint('장착은 스테이지 선택 화면의 E 키에서!', '장착은 스테이지 선택 화면의 버튼에서!')]
+  ];
+  TKI = 0;
+  loadTalkLine();
+  state = 'talk';
+}
+
+function endTalk() {
+  state = 'play';
+  mA = 'RESCUED!';
+  mB = PARTS[TKS].n + ' 획득';
+  capT = 130;
+}
+
+function talkTick() {
+  if (npc && npc.free) npc.t = (npc.t % 90) + 1;
+  if (TKC < TKT) {
+    if (t % 2 === 0) {
+      TKC++;
+      if (TKC % 2 === 0) tone(1100, 1100, 0.02, 'square', 0.025);
+    }
   }
+  if (pressed.Enter) {
+    if (TKC < TKT) TKC = TKT;
+    else {
+      TKI++;
+      if (TKI >= TKL.length) endTalk();
+      else loadTalkLine();
+    }
+  }
+}
+
+function drawTalk() {
+  var r = TKL[TKI], n0 = r[0].length;
+  if (!TKG) {
+    TKG = ctx.createLinearGradient(0, 12, 0, 92);
+    TKG.addColorStop(0, '#2a52b8');
+    TKG.addColorStop(1, '#0a1450');
+  }
+  ctx.fillStyle = '#d8ecff';
+  ctx.fillRect(22, 12, 436, 80);
+  ctx.fillStyle = TKG;
+  ctx.fillRect(24, 14, 432, 76);
+  ctx.strokeStyle = '#5a8aff';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(27.5, 17.5, 425, 69);
+  drawText('구출된 연구원', 36, 36, 12, '#fff');
+  drawText(r[0].substring(0, TKC), 44, 56, 12, '#fff');
+  if (r[1] && TKC > n0) drawText(r[1].substring(0, TKC - n0), 44, 74, 12, '#fff');
+  if (TKC >= TKT && Math.floor(t / 15) % 2 === 0) drawText('▼', 440, 84, 10, '#fff', 'center');
+  reg(0, 0, W, H, function () { pressed.Enter = true; });
 }
 
 function updateNpc() {
@@ -1530,7 +1758,7 @@ function layout() {
 function touchVis() {
   var m, k;
   if (!TCH) return;
-  m = (state === 'play' || state === 'ready' || state === 'dying' || state === 'heart' || state === 'capsule') ? 'play' : (state === 'clear' || state === 'over' || state === 'ending') ? 'ok' : 'menu';
+  m = (state === 'play' || state === 'ready' || state === 'dying' || state === 'heart' || state === 'capsule' || state === 'talk') ? 'play' : (state === 'clear' || state === 'over' || state === 'ending') ? 'ok' : 'menu';
   k = m + (ch && ch.nova ? 'n' : '') + (state === 'title' ? 't' : '') + (state === 'bossshow' ? 'b' : '');
   if (k !== TKEY) {
     TKEY = k;
@@ -3151,18 +3379,27 @@ function update() {
   if (shake > 0) shake--;
   if (hs > 0 && state === 'play') { hs--; holdP = true; return; }
   if (state === 'title') {
-    if (pressed.ArrowUp) tm = (tm + 2) % 3;
-    if (pressed.ArrowDown) tm = (tm + 1) % 3;
+    if (tm === 1 && !hasSave()) tm = 0;
+    if (pressed.ArrowUp) { tm = (tm + 2) % 3; if (tm === 1 && !hasSave()) tm = 0; }
+    if (pressed.ArrowDown) { tm = (tm + 1) % 3; if (tm === 1 && !hasSave()) tm = 2; }
     if (pressed.Enter) {
-      if (tm === 0) { state = 'slots'; slSel = 0; slDel = -1; }
-      else if (tm === 1) { state = 'equip'; eqSel = 0; eqBack = 'title'; }
+      if (tm === 0) {
+        state = 'slots'; slSel = 0; slDel = -1;
+        for (var ti = 0; ti < 3; ti++) if (!SLOTS[ti]) { slot = ti; slSel = ti; state = 'select'; break; }
+      }
+      else if (tm === 1) { state = 'slots'; slDel = -1; slSel = SLOTS[0] ? 0 : SLOTS[1] ? 1 : 2; }
       else { state = 'option'; om = 0; }
     }
     return;
   }
+  if (state === 'talk') {
+    talkTick();
+    return;
+  }
   if (state === 'equip') {
-    if (pressed.ArrowUp) eqSel = (eqSel + 8) % 9;
-    if (pressed.ArrowDown) eqSel = (eqSel + 1) % 9;
+    if (pressed.ArrowLeft) eqSel = eqSel > 0 ? eqSel - 1 : 8;
+    if (pressed.ArrowRight) eqSel = eqSel < 8 ? eqSel + 1 : 0;
+    if (pressed.ArrowUp || pressed.ArrowDown) eqSel = eqSel < 5 ? (eqSel + 5 <= 8 ? eqSel + 5 : eqSel) : eqSel - 5;
     if (pressed.Enter) toggleEquip(eqSel);
     if (pressed.Backspace || pressed.Escape) state = eqBack;
     return;
@@ -3594,59 +3831,117 @@ function drawText(s, x, y, size, c, al) {
   ctx.fillText(s, x, y);
 }
 
+var SCG = null, SCV = null;
+
+function drawBrackets(x, y, w, h, l, c) {
+  ctx.fillStyle = c;
+  ctx.fillRect(x, y, l, 3);
+  ctx.fillRect(x, y, 3, l);
+  ctx.fillRect(x + w - l, y, l, 3);
+  ctx.fillRect(x + w - 3, y, 3, l);
+  ctx.fillRect(x, y + h - 3, l, 3);
+  ctx.fillRect(x, y + h - l, 3, l);
+  ctx.fillRect(x + w - l, y + h - 3, l, 3);
+  ctx.fillRect(x + w - 3, y + h - l, 3, l);
+}
+
 function drawSelect() {
-  var g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#05051a');
-  g.addColorStop(1, '#1a1040');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  for (var i = 0; i < 40; i++) {
-    ctx.fillStyle = (i + Math.floor(t / 20)) % 7 === 0 ? '#fff' : '#557';
-    ctx.fillRect((i * 97) % W, (i * 53) % H, 1, 1);
+  var n, c, cx, on, o, am, cyc, di, hp, sp;
+  if (!SCG) {
+    SCG = ctx.createLinearGradient(0, 0, 0, H);
+    SCG.addColorStop(0, '#05051a');
+    SCG.addColorStop(1, '#1a1040');
+    SCV = ctx.createLinearGradient(0, 30, 0, 236);
+    SCV.addColorStop(0, 'rgba(0,0,0,0)');
+    SCV.addColorStop(1, 'rgba(0,0,0,0.7)');
   }
-  drawText('NEO HUNTERS', W / 2, 50, 28, '#8cf', 'center');
-  drawText('CHARACTER SELECT', W / 2, 72, 12, '#fff', 'center');
-  for (var n = 0; n < 2; n++) {
-    var c = mkChar(n, arm[n]), cx = 70 + n * 210, on = sel === n, o = selHero[n], am = ARMS[n].length;
-    ctx.fillStyle = on ? '#1c2a55' : '#10142a';
-    ctx.fillRect(cx, 90, 140, 130);
-    ctx.strokeStyle = on ? '#ff0' : '#334';
-    ctx.lineWidth = on ? 3 : 1;
-    ctx.strokeRect(cx, 90, 140, 130);
-    var cyc = t % 180;
+  ctx.fillStyle = SCG;
+  ctx.fillRect(0, 0, W, H);
+  for (di = 0; di < 40; di++) {
+    ctx.fillStyle = (di + Math.floor(t / 20)) % 7 === 0 ? '#fff' : '#557';
+    ctx.fillRect((di * 97) % W, (di * 53) % H, 1, 1);
+  }
+  ctx.save();
+  ctx.transform(1, 0, -0.2, 1, 6, 0);
+  drawTextO('PLAYER SELECT', 16, 24, 20, '#ffe36b');
+  ctx.restore();
+  for (n = 0; n < 2; n++) {
+    c = mkChar(n, arm[n]);
+    cx = 6 + n * 237;
+    on = sel === n;
+    o = selHero[n];
+    am = ARMS[n].length;
+    ctx.globalAlpha = on ? 0.7 : 0.3;
+    ctx.fillStyle = c.dark;
+    ctx.fillRect(cx, 30, 231, 206);
+    ctx.globalAlpha = on ? 0.45 : 0.25;
+    ctx.fillStyle = c.color;
+    ctx.fillRect(cx + 12, 30, 40, 206);
+    ctx.fillRect(cx + 70, 30, 14, 206);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = SCV;
+    ctx.fillRect(cx, 30, 231, 206);
+    cyc = t % 180;
     o.x = 0; o.y = 0; o.face = 1; o.ground = true; o.vx = on ? 1 : 0; o.vy = 0; o.ra = t * 0.12;
     o.dashT = 0; o.dj = false; o.wall = 0; o.hurt = 0; o.inv = 0; o.shootT = 0; o.combo = 0;
     o.charge = on && c.type === 'shot' && cyc > 90 ? (cyc - 90) * 1.2 : 0;
     o.atk = (on && c.type === 'slash' && cyc < 12) ? 12 - cyc : 0;
     o.shootT = (on && c.type === 'shot' && cyc < 14) ? 14 - cyc : 0;
     ctx.save();
-    ctx.translate(cx + 56, 108);
-    ctx.scale(3, 3);
+    ctx.translate(cx + 84, 62);
+    ctx.scale(4, 4);
     drawHeroO(o, c);
     drawAura(o, c);
     ctx.restore();
-    drawText(CHARS[n].name, cx + 70, 196, 15, on ? '#ff0' : '#aaa', 'center');
-    if (am > 1) drawText(ARMS[n][arm[n]].an, cx + 70, 214, 10, on ? '#fff' : '#889', 'center');
-    (function (k) { reg(cx, 90, 100, 130, function () { if (sel === k) pressed.Enter = true; else sel = k; }); })(n);
+    if (!on) {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(cx, 30, 231, 206);
+    }
+    ctx.strokeStyle = on ? '#1c8a3a' : '#334';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx + 0.5, 30.5, 230, 205);
+    if (on) {
+      drawBrackets(cx + 2, 32, 227, 202, 22, Math.floor(t / 10) % 2 ? '#4dff7a' : '#b8ffcc');
+      drawText('▼', cx + 115, 46, 14, '#4dff7a', 'center');
+    }
+    ctx.save();
+    ctx.transform(1, 0, -0.2, 1, 42, 0);
+    drawTextO(CHARS[n].name, cx + 112, 208, 20, on ? '#fff' : '#99a', 'center');
+    ctx.restore();
+    if (am > 1) drawText(ARMS[n][arm[n]].an, cx + 115, 224, 11, on ? '#ffe36b' : '#889', 'center');
+    else drawText(CHARS[n].desc, cx + 115, 224, 10, on ? '#cde' : '#778', 'center');
+    hp = Math.min(1, CHARS[n].hp / 30);
+    sp = Math.min(1, CHARS[n].speed / 2);
+    drawText('HP', cx + 12, 177, 8, '#9fe');
+    ctx.fillStyle = '#10131f';
+    ctx.fillRect(cx + 26, 170, 36, 6);
+    ctx.fillStyle = '#6f6';
+    ctx.fillRect(cx + 27, 171, Math.floor(34 * hp), 4);
+    drawText('SPD', cx + 12, 191, 8, '#9fe');
+    ctx.fillStyle = '#10131f';
+    ctx.fillRect(cx + 32, 184, 30, 6);
+    ctx.fillStyle = '#ffd24a';
+    ctx.fillRect(cx + 33, 185, Math.floor(28 * sp), 4);
+    (function (k) { reg(cx, 30, 190, 206, function () { if (sel === k) pressed.Enter = true; else sel = k; }); })(n);
     if (am > 1) {
       (function (k) {
-        reg(cx + 104, 96, 36, 32, function () { sel = k; pressed.ArrowUp = true; });
-        reg(cx + 104, 130, 36, 32, function () { sel = k; pressed.ArrowDown = true; });
+        reg(cx + 191, 60, 36, 44, function () { sel = k; pressed.ArrowUp = true; });
+        reg(cx + 191, 108, 36, 44, function () { sel = k; pressed.ArrowDown = true; });
       })(n);
-    }
-    for (var di = 0; di < am; di++) {
-      ctx.fillStyle = di === arm[n] ? '#ff0' : '#445';
-      ctx.fillRect(cx + 70 - am * 6 + di * 12 + 1, 84, 8, 4);
-    }
-    if (on && am > 1) {
-      drawText('▲', cx + 124, 112, 10, '#ff0', 'center');
-      drawText('▼', cx + 124, 130, 10, '#ff0', 'center');
+      for (di = 0; di < am; di++) {
+        ctx.fillStyle = di === arm[n] ? '#ff0' : '#445';
+        ctx.fillRect(cx + 115 - am * 6 + di * 12 + 1, 232, 8, 3);
+      }
+      if (on) {
+        drawText('▲', cx + 209, 84, 14, '#ff0', 'center');
+        drawText('▼', cx + 209, 134, 14, '#ff0', 'center');
+      }
     }
   }
-  if (Math.floor(t / 30) % 2 === 0) drawText(hint('← → 캐릭터   ↑ ↓ 아머   ENTER 시작', '캐릭터를 탭해 선택 · ▲▼ 아머 · 시작 버튼'), W / 2, 246, 12, '#fff', 'center');
-  reg(W / 2 - 70, 232, 140, 22, function () { pressed.Enter = true; });
-  reg(8, 8, 70, 26, function () { pressed.Backspace = true; });
-  drawText('◀ 뒤로', 14, 26, 12, '#8cf');
+  if (Math.floor(t / 30) % 2 === 0) drawText(hint('← → 캐릭터   ↑ ↓ 아머   ENTER 시작', '캐릭터를 탭해 선택 · ▲▼ 아머 · 시작 버튼'), W / 2, 256, 11, '#fff', 'center');
+  reg(W / 2 - 90, 242, 180, 22, function () { pressed.Enter = true; });
+  reg(W - 78, 6, 70, 22, function () { pressed.Backspace = true; });
+  drawText('◀ 뒤로', W - 70, 22, 12, '#8cf');
 }
 
 
@@ -3830,27 +4125,170 @@ function drawConfirm() {
   }
 }
 
+var EQBG = null, EQW = [], EQC = [], EQU = [], EQB = null;
+var PCOL = ['#7fd3ff', '#6fe86f', '#ffd24a', '#9aa8c8', '#c8ff6a', '#ff7a5a', '#6fe8c8', '#ff9ad8', '#b890ff'];
+var PSH = ['날', '회', '속', '방', '점', '공', '재', '부', '충'];
+
+function mkEqCell(k) {
+  return function () { if (eqSel === k) pressed.Enter = true; else eqSel = k; };
+}
+
+function mkEqUn(k) {
+  return function () {
+    if (k >= eq.length) return;
+    eq.splice(k, 1);
+    saveParts();
+    applyUpg();
+    tone(700, 500, 0.08, 'square', 0.06);
+  };
+}
+
+function eqWrap(i) {
+  var d = PARTS[i].d, k;
+  if (EQW[i]) return EQW[i];
+  if (d.length <= 17) return (EQW[i] = [d]);
+  k = d.lastIndexOf(' ', 17);
+  if (k < 8) k = 17;
+  return (EQW[i] = [d.substring(0, k), d.substring(k).trim()]);
+}
+
+function drawMetal(x, y, w, h, inner) {
+  ctx.fillStyle = '#5a6272';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#aab4c4';
+  ctx.fillRect(x, y, w, 2);
+  ctx.fillRect(x, y, 2, h);
+  ctx.fillStyle = '#2a3040';
+  ctx.fillRect(x, y + h - 2, w, 2);
+  ctx.fillRect(x + w - 2, y, 2, h);
+  ctx.fillStyle = inner;
+  ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+  ctx.fillStyle = '#d0d8e4';
+  ctx.fillRect(x + 1, y + 1, 3, 3);
+  ctx.fillRect(x + w - 4, y + 1, 3, 3);
+  ctx.fillRect(x + 1, y + h - 4, 3, 3);
+  ctx.fillRect(x + w - 4, y + h - 4, 3, 3);
+}
+
+function drawPartIcon(i, x, y, w, h, on, own) {
+  ctx.fillStyle = own ? '#d9c98a' : '#1c2f5a';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = own ? '#fff3c0' : '#2c4a86';
+  ctx.fillRect(x, y, w, 2);
+  ctx.fillStyle = own ? PCOL[i] : '#3c5a9a';
+  ctx.fillRect(x + 3, y + h - 6, w - 6, 3);
+  drawText(own ? PSH[i] : '?', x + w / 2, y + h / 2 + 5, Math.floor(Math.min(w, h) * 0.6), own ? '#1a2030' : '#6a88c8', 'center');
+  if (on) {
+    ctx.strokeStyle = '#ff9a2a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  }
+}
+
 function drawEquip() {
-  var i, y;
-  ctx.fillStyle = '#080a1e';
+  var i, c, x, y, own, on, sl, w, r, p;
+  if (!EQBG) {
+    EQBG = ctx.createLinearGradient(0, 0, 0, H);
+    EQBG.addColorStop(0, '#062a3a');
+    EQBG.addColorStop(1, '#0c4a62');
+    EQB = ctx.createLinearGradient(0, 16, 0, 148);
+    EQB.addColorStop(0, '#1a8a5a');
+    EQB.addColorStop(1, '#0a4a40');
+  }
+  ctx.fillStyle = EQBG;
   ctx.fillRect(0, 0, W, H);
-  for (i = 0; i < 40; i++) {
-    ctx.fillStyle = (i + Math.floor(t / 20)) % 7 === 0 ? '#fff' : '#446';
-    ctx.fillRect((i * 97) % W, (i * 53) % H, 1, 1);
+  ctx.fillStyle = 'rgba(120,230,255,0.08)';
+  for (i = 0; i < W; i += 16) ctx.fillRect(i, 0, 1, H);
+  for (i = 0; i < H; i += 16) ctx.fillRect(0, i, W, 1);
+  p = eqSel;
+  own = !!owned[p];
+  drawMetal(8, 8, 150, 148, '#0a3a30');
+  ctx.fillStyle = EQB;
+  ctx.fillRect(12, 12, 142, 140);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(12, 12, 142, 140);
+  ctx.clip();
+  drawPortrait(ch, sel, 59, 53, 4);
+  ctx.restore();
+  drawMetal(162, 8, 28, 148, '#05080e');
+  for (i = 0; i < 2; i++) {
+    y = 16 + i * 66;
+    if (eq[i] !== undefined) {
+      drawPartIcon(eq[i], 166, y, 20, 54, false, true);
+      drawText(i + 1, 176, y + 10, 8, '#10131f', 'center');
+    } else {
+      ctx.fillStyle = '#10182a';
+      ctx.fillRect(166, y, 20, 54);
+      drawText(i + 1, 176, y + 32, 10, '#3a4a6a', 'center');
+    }
+    reg(162, y, 28, 58, EQU[i] || (EQU[i] = mkEqUn(i)));
   }
-  drawTextO('ITEM PARTS', W / 2, 34, 20, '#8cf', 'center');
-  drawText('장착 ' + eq.length + ' / 2   (NPC를 구출하면 파츠를 얻습니다)', W / 2, 52, 10, '#9ab', 'center');
+  ctx.fillStyle = 'rgba(40,200,120,0.35)';
+  ctx.fillRect(194, 8, 278, 56);
+  ctx.strokeStyle = '#6fe8a8';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(194.5, 8.5, 277, 55);
+  ctx.fillStyle = '#10182a';
+  ctx.fillRect(200, 12, 48, 48);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(200, 12, 48, 48);
+  ctx.clip();
+  drawPortrait(ch, sel, 200, 36, 4);
+  ctx.restore();
+  ctx.strokeStyle = '#d0d8e4';
+  ctx.strokeRect(200.5, 12.5, 47, 47);
+  drawTextO('PARTS SELECT', 258, 32, 14, '#fff');
+  drawText(ch.name, 258, 50, 12, '#ffe36b');
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(392, 40, 74, 18);
+  drawText('◀ 뒤로', 429, 53, 11, '#cfe', 'center');
+  reg(392, 40, 74, 18, function () { pressed.Backspace = true; });
+  ctx.fillStyle = '#1f7a86';
+  ctx.fillRect(194, 72, 278, 22);
+  ctx.strokeStyle = '#8ae8f0';
+  ctx.strokeRect(194.5, 72.5, 277, 21);
+  drawTextO(own ? PARTS[p].n : '? ? ? ? ?', 333, 88, 13, '#fff', 'center');
+  drawMetal(194, 102, 278, 158, '#0a2a44');
+  drawPartIcon(p, 204, 112, 40, 40, on = eq.indexOf(p) >= 0, own);
+  if (own) {
+    r = eqWrap(p);
+    drawText(r[0], 254, 126, 10, '#dfe');
+    if (r[1]) drawText(r[1], 254, 140, 10, '#dfe');
+    drawText(on ? '장착 중' : eq.length >= 2 ? '슬롯이 가득 참' : '미장착', 254, 152, 10, on ? '#ff9a2a' : '#9ab');
+  } else {
+    drawText(STAGES[p].n, 254, 126, 10, '#ffe36b');
+    drawText('에서 NPC를 구출하면', 254, 140, 10, '#9ab');
+    drawText('획득할 수 있습니다', 254, 152, 10, '#9ab');
+  }
+  drawText('SLOT', 204, 176, 9, '#8cf');
+  for (i = 0; i < 2; i++) {
+    x = 204 + i * 130;
+    ctx.fillStyle = '#10182a';
+    ctx.fillRect(x, 182, 124, 30);
+    ctx.strokeStyle = eq[i] !== undefined ? '#ff9a2a' : '#334a6a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, 182.5, 123, 29);
+    drawText(i + 1, x + 8, 202, 12, '#8cf');
+    drawText(eq[i] !== undefined ? PARTS[eq[i]].n : '- 비어 있음 -', x + 24, 201, 11, eq[i] !== undefined ? '#fff' : '#556');
+    reg(x, 182, 124, 30, EQU[i] || (EQU[i] = mkEqUn(i)));
+  }
+  drawText(hint('탭 · ENTER: 장착/해제   슬롯을 탭하면 해제', '파츠를 탭하면 장착 · 슬롯을 탭하면 해제'), 204, 232, 9, '#9ab');
+  drawText(hint('←→↑↓ 선택   BACKSPACE 뒤로', ' '), 204, 248, 9, '#789');
+  drawMetal(4, 160, 158, 100, '#0a2240');
   for (i = 0; i < 9; i++) {
-    y = 76 + i * 20;
-    if (eqSel === i) { ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(40, y - 14, 400, 19); }
-    var on = eq.indexOf(i) >= 0;
-    drawText((on ? '[E] ' : '    ') + (owned[i] ? PARTS[i].n : '? ? ? ? ?'), 52, y, 12, owned[i] ? (on ? '#9fe' : '#fff') : '#556');
-    drawText(owned[i] ? PARTS[i].d : (STAGES[i].n + ' 에서 구출'), 190, y, 10, owned[i] ? '#bbc' : '#556');
-    (function (k) { reg(40, y - 14, 400, 19, function () { if (eqSel === k) pressed.Enter = true; else eqSel = k; }); })(i);
+    x = 10 + (i % 5) * 30;
+    y = 166 + Math.floor(i / 5) * 47;
+    drawPartIcon(i, x, y, 27, 44, eq.indexOf(i) >= 0, !!owned[i]);
+    if (eq.indexOf(i) >= 0) drawText(eq.indexOf(i) + 1, x + 5, y + 11, 8, '#ff9a2a');
+    if (eqSel === i) {
+      ctx.strokeStyle = Math.floor(t / 8) % 2 ? '#fff' : '#ffe36b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 1, y - 1, 29, 46);
+    }
+    reg(x, y, 27, 44, EQC[i] || (EQC[i] = mkEqCell(i)));
   }
-  reg(8, 8, 70, 26, function () { pressed.Backspace = true; });
-  drawText('◀ 뒤로', 14, 26, 12, '#8cf');
-  drawText(hint('↑↓ 선택   ENTER 장착/해제   BACKSPACE 뒤로', '파츠를 탭하면 장착/해제'), W / 2, 262, 10, '#889', 'center');
 }
 
 function drawBossShow() {
@@ -3996,7 +4434,7 @@ function drawGame() {
     ctx.fillStyle = '#fff';
     ctx.fillRect(Math.floor(player.x + 4), 0, 4, Math.floor((player.y + 20) * (1 - (ct - 120) / 30)));
   }
-  if (state === 'play' || state === 'heart' || state === 'capsule' || (state === 'clear' && ct < 120) || (state === 'ready' && rdy >= 140)) {
+  if (state === 'play' || state === 'talk' || state === 'heart' || state === 'capsule' || (state === 'clear' && ct < 120) || (state === 'ready' && rdy >= 140)) {
     drawHeroO(player, ch);
     drawAura(player, ch);
     drawSlash(player);
@@ -4008,7 +4446,7 @@ function drawGame() {
   }
   drawBubbles();
   ctx.restore();
-  if (state === 'play' || state === 'heart') {
+  if (state === 'play' || state === 'talk' || state === 'heart') {
     for (i = 0; i < 12; i++) {
       var sx2 = (i * 67 + t * 0.25 * (1 + i % 3) + Math.sin(t / 40 + i) * 8) % W, sy2 = H - ((t * 0.35 * (1 + i % 3) + i * 41) % H);
       ctx.fillStyle = i % 2 ? 'rgba(190,120,255,0.45)' : 'rgba(255,255,255,0.3)';
@@ -4084,6 +4522,8 @@ function drawGame() {
     drawPause();
   } else if (state === 'confirm') {
     drawConfirm();
+  } else if (state === 'talk') {
+    drawTalk();
   }
   if (state === 'clear' || state === 'over' || state === 'ending') reg(0, 0, W, H, function () { pressed.Enter = true; });
 }
@@ -4148,7 +4588,6 @@ window.addEventListener('keyup', function (e) {
   released[kc] = true;
 });
 loadOpt();
-loadParts();
 loadSlots();
 initTouch();
 requestAnimationFrame(loop);
