@@ -1592,7 +1592,7 @@ function drawNpc() {
   if (player && Math.abs(player.x - n.x) < 280 && Math.floor(t / 14) % 2 === 0) drawText('HELP!', x + 9, y - 12, 10, '#ff5', 'center');
 }
 
-var TCH = false, ROT = false, ROTU = false, stageEl = null, uiEl = null, probeEl = null, LM = 'off';
+var TCH = false, ROT = false, stageEl = null, uiEl = null, probeEl = null, LM = 'off';
 var CL = 0, CT = 0, CWD = 480, CHT = 270, SWD = 480, SHT = 270, TU = 60, TMODE = '', TKEY = '', lastMute = null;
 var CTL = [], TCT = {}, PTR = {}, PX0 = 0, PY0 = 0, INS = [0, 0, 0, 0], needDraw = true, holdP = false;
 var TKN = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyA', 'KeyF', 'Enter', 'Escape', 'Backspace'];
@@ -1751,10 +1751,6 @@ function toggleFs() {
   if (p && p.catch) p.catch(function () {});
 }
 
-function saveRot() {
-  try { localStorage.setItem('nh_rot', ROTU ? '1' : '0'); } catch (e) {}
-}
-
 function buildControls() {
   var pc, i, a, glyph = ['◀', '▶', '▲', '▼'];
   pc = mkCtl('pad', '', null, 'pad');
@@ -1777,12 +1773,6 @@ function buildControls() {
   mkCtl('bk', '뒤로', 'Backspace', 'btn');
   mkCtl('info', '정보', 'Enter', 'btn');
   mkCtl('menu', '메뉴', 'Escape', 'btn');
-  mkCtl('rot', '↻', null, 'act').fn = function () {
-    ROTU = !ROTU;
-    saveRot();
-    releaseAll();
-    resize();
-  };
   mkCtl('fs', '⛶', null, 'act').fn = toggleFs;
   mkCtl('mute', '♪', null, 'act').fn = function () {
     muted = !muted;
@@ -1818,33 +1808,31 @@ function layPad(c, menu) {
 }
 
 function placeControls() {
-  var u = TU, sw = SWD, sh = SHT, st = INS[0], sr = INS[1], sb = INS[2], sl = INS[3], m = TMODE, pl = m === 'play', mn = m === 'menu', okm = m === 'ok';
+  var u = TU, sw = SWD, sh = SHT, st = INS[0], sr = INS[1], sb = INS[2], sl = INS[3], m = TMODE, pl = m === 'play';
   var xr = sw - sr - Math.max(12, u * 0.25), xl = sl + Math.max(12, u * 0.25), yb = sh - sb - Math.max(12, u * 0.2), sz, i, n, x, y, ss, tot, row, gp = 6, show = TCH;
-  var shot = show && pl, nova = shot && ch && ch.nova, pad = show && (pl || (mn && state !== 'bossshow'));
-  var pw = pl ? u * 2.8 : u * 2.7, ph = pl ? u * 1.6 : u * 2.7;
+  var shot = show && pl, nova = shot && ch && ch.nova, pad = shot;
+  var pw = u * 2.8, ph = u * 1.6;
   ctlSet(TCT.pad, xl, yb - ph, pw, ph, pad);
-  if (pad) layPad(TCT.pad, mn);
+  if (pad) layPad(TCT.pad, false);
   ctlSet(TCT.c, xr - u * 1.2, yb - u * 0.15 - u * 1.2, u * 1.2, u * 1.2, shot);
   ctlSet(TCT.x, xr - u * 1.32 - u, yb - u * 0.5 - u, u, u, shot);
   ctlSet(TCT.z, xr - u * 2.44 - u, yb - u, u, u, shot);
   ctlSet(TCT.v, xr - u * 0.25 - u * 0.74, yb - u * 1.5 - u * 0.74, u * 0.74, u * 0.74, shot);
   ctlSet(TCT.a, xr - u * 1.4 - u * 0.74, yb - u * 1.65 - u * 0.74, u * 0.74, u * 0.74, shot);
   ctlSet(TCT.f, xr - u * 2.55 - u * 0.74, yb - u * 1.3 - u * 0.74, u * 0.74, u * 0.74, nova);
-  ctlSet(TCT.ok, xr - u * 1.25, yb - u * 0.4 - u * 1.25, u * 1.25, u * 1.25, show && (mn || okm));
-  ctlSet(TCT.bk, xr - u * 1.45 - u, yb - u * 0.15 - u, u, u, show && mn && state !== 'title');
+  ctlSet(TCT.ok, xr - u * 1.25, yb - u * 0.4 - u * 1.25, u * 1.25, u * 1.25, false);
+  ctlSet(TCT.bk, xr - u * 1.45 - u, yb - u * 0.15 - u, u, u, false);
   ss = Math.max(30, Math.min(40, Math.round(u * 0.55)));
   row = [];
-  if (show && (LM === 'port' || ROT)) row.push(TCT.rot);
   if (show && document.fullscreenEnabled) row.push(TCT.fs);
   if (show) row.push(TCT.mute);
   n = row.length;
   if (show && pl) { row.push(TCT.info, TCT.menu); }
   tot = row.length * ss + (row.length - 1) * gp;
   if (!show || LM === 'off') {
-    for (i = 0; i < CTL.length; i++) if (CTL[i].id === 'rot' || CTL[i].id === 'fs' || CTL[i].id === 'mute' || CTL[i].id === 'info' || CTL[i].id === 'menu') ctlSet(CTL[i], 0, 0, 0, 0, false);
+    for (i = 0; i < CTL.length; i++) if (CTL[i].id === 'fs' || CTL[i].id === 'mute' || CTL[i].id === 'info' || CTL[i].id === 'menu') ctlSet(CTL[i], 0, 0, 0, 0, false);
     return;
   }
-  ctlSet(TCT.rot, 0, 0, 0, 0, false);
   ctlSet(TCT.fs, 0, 0, 0, 0, false);
   ctlSet(TCT.mute, 0, 0, 0, 0, false);
   ctlSet(TCT.info, 0, 0, 0, 0, false);
@@ -1880,7 +1868,7 @@ function readIns() {
 
 function layout() {
   var iw = window.innerWidth, ih = window.innerHeight, sw, sh, st, sr, sb, sl, aw, ah, cw, s = cv.style;
-  ROT = TCH && ih > iw && ROTU;
+  ROT = TCH && ih > iw;
   sw = ROT ? ih : iw;
   sh = ROT ? iw : ih;
   SWD = sw;
@@ -1938,10 +1926,6 @@ function touchVis() {
     lastMute = muted;
     TCT.mute.el.classList.toggle('off', muted);
   }
-  if (ROT !== TCT.rot.on) {
-    TCT.rot.on = ROT;
-    TCT.rot.el.classList.toggle('on', ROT);
-  }
 }
 
 function showTip(s) {
@@ -1971,7 +1955,6 @@ function initTouch() {
   stageEl = document.getElementById('stage');
   uiEl = document.getElementById('ui');
   TCH = !!coarse;
-  try { ROTU = localStorage.getItem('nh_rot') === '1'; } catch (e) {}
   buildControls();
   resize();
   window.addEventListener('resize', resize);
@@ -1994,11 +1977,6 @@ function initTouch() {
     y = (PY0 - CT) * H / CHT;
     if (tapAt(x, y, x < 0 || y < 0 || x > W || y > H)) ev.preventDefault();
   });
-  if (TCH && LM === 'port') {
-    var seen = false;
-    try { seen = localStorage.getItem('nh_tip') === '1'; localStorage.setItem('nh_tip', '1'); } catch (e2) {}
-    if (!seen) showTip('↻ 버튼으로 화면을 가로로 돌릴 수 있어요');
-  }
 }
 
 var SURF = [], doors = [], tank = null, AR = null, CORR = null, FY = 230, SX = 40, SY = 210, EX = 0, EY = 230, LH = 270;
