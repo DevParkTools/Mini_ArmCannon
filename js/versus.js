@@ -195,3 +195,4 @@ Duel.setup({
     resize();
   }
 });
+DPRotate.button({css: 'right:18px;top:72px', when: function () { return !Duel.on && !Duel.menu && (state === 'title' || state === 'option' || state === 'pause'); }});

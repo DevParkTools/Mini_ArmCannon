@@ -253,7 +253,7 @@ function readIns() {
 }
 function layout() {
   var iw = window.innerWidth, ih = window.innerHeight, sw, sh, st, sr, sb, sl, aw, ah, cw, s = cv.style;
-  ROT = TCH && ih > iw && !Duel.on;
+  ROT = false;
   sw = ROT ? ih : iw;
   sh = ROT ? iw : ih;
   SWD = sw;
