@@ -92,6 +92,11 @@ function drawBG() {
 function drawHUD() {
   var p = player, i;
   if (!p || !ch) return;
+  if (Duel.on) {
+    drawBar(11, 34, Math.max(0, p.hp), p.maxhp, '#7dff9b');
+    if (Q) drawBar(W - 16, 34, Math.max(0, Q.hp), Q.maxhp, '#ff8a5c');
+    return;
+  }
   panel(4, 3, 22, 19, GOLD, '#2f6bff', 5);
   drawText(ch.type === 'shot' ? '포' : '검', 15, 17, 11, '#fff', 'center');
   drawBar(11, 27, Math.max(0, p.hp), p.maxhp, '#7dff9b', state === 'heart' && hgt >= 30 && hgt < 46 ? 2 : 0);
@@ -555,9 +560,12 @@ function drawGame() {
     ctx.fillRect(Math.floor(player.x + 4), 0, 4, Math.floor((player.y + 20) * (1 - (ct - 120) / 30)));
   }
   if (state === 'play' || state === 'heart' || state === 'capsule' || (state === 'clear' && ct < 120) || (state === 'ready' && rdy >= 140)) {
-    drawHeroO(player, ch);
-    drawAura(player, ch);
-    drawSlash(player);
+    if (Duel.on) drawFoe();
+    if (!Duel.on || player.hp > 0) {
+      drawHeroO(player, ch);
+      drawAura(player, ch);
+      drawSlash(player);
+    }
   }
   if (state === 'capsule') drawCapFx();
   for (i = 0; i < parts.length; i++) {

@@ -486,8 +486,15 @@ function update() {
   if (flashT > 0) flashT--;
   bgm();
   if (shake > 0) shake--;
+  if (Duel.on) {
+    if (Duel.live) { updatePlayer(); updateBullets(); }
+    else { updParts(); updBubbles(); }
+    stepDuel();
+    return;
+  }
   if (hs > 0 && state === 'play') { hs--; holdP = true; return; }
   if (state === 'title') {
+    if (Duel.menu) return;
     if (pressed.ArrowUp || pressed.ArrowDown) tm = 1 - (tm > 0 ? 1 : 0);
     if (pressed.Enter) {
       if (tm === 0) { state = 'slots'; slSel = 0; slDel = -1; }

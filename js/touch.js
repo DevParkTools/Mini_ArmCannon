@@ -204,8 +204,8 @@ function placeControls() {
   ctlSet(TCT.c, xr - u * 1.2, yb - u * 0.15 - u * 1.2, u * 1.2, u * 1.2, shot);
   ctlSet(TCT.x, xr - u * 1.32 - u, yb - u * 0.5 - u, u, u, shot);
   ctlSet(TCT.z, xr - u * 2.44 - u, yb - u, u, u, shot);
-  ctlSet(TCT.v, xr - u * 0.25 - u * 0.74, yb - u * 1.5 - u * 0.74, u * 0.74, u * 0.74, shot);
-  ctlSet(TCT.a, xr - u * 1.4 - u * 0.74, yb - u * 1.65 - u * 0.74, u * 0.74, u * 0.74, shot);
+  ctlSet(TCT.v, xr - u * 0.25 - u * 0.74, yb - u * 1.5 - u * 0.74, u * 0.74, u * 0.74, shot && !Duel.on);
+  ctlSet(TCT.a, xr - u * 1.4 - u * 0.74, yb - u * 1.65 - u * 0.74, u * 0.74, u * 0.74, shot && !Duel.on);
   ctlSet(TCT.f, xr - u * 2.55 - u * 0.74, yb - u * 1.3 - u * 0.74, u * 0.74, u * 0.74, nova);
   ctlSet(TCT.ok, xr - u * 1.25, yb - u * 0.4 - u * 1.25, u * 1.25, u * 1.25, false);
   ctlSet(TCT.bk, xr - u * 1.45 - u, yb - u * 0.15 - u, u, u, false);
@@ -214,9 +214,9 @@ function placeControls() {
   if (show && document.fullscreenEnabled) row.push(TCT.fs);
   if (show) row.push(TCT.mute);
   n = row.length;
-  if (show && pl) { row.push(TCT.info, TCT.menu); }
+  if (show && pl && !Duel.on) { row.push(TCT.info, TCT.menu); }
   tot = row.length * ss + (row.length - 1) * gp;
-  if (!show || LM === 'off') {
+  if (!show || LM === 'off' || (Duel.on && LM === 'land')) {
     for (i = 0; i < CTL.length; i++) if (CTL[i].id === 'fs' || CTL[i].id === 'mute' || CTL[i].id === 'info' || CTL[i].id === 'menu') ctlSet(CTL[i], 0, 0, 0, 0, false);
     return;
   }
@@ -253,7 +253,7 @@ function readIns() {
 }
 function layout() {
   var iw = window.innerWidth, ih = window.innerHeight, sw, sh, st, sr, sb, sl, aw, ah, cw, s = cv.style;
-  ROT = TCH && ih > iw;
+  ROT = TCH && ih > iw && !Duel.on;
   sw = ROT ? ih : iw;
   sh = ROT ? iw : ih;
   SWD = sw;

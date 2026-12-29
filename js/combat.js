@@ -63,10 +63,10 @@ function freezePlayer() {
 function hurtPlayer(d, sx) {
   var p = player;
   if (!p || p.inv > 0 || (boss && boss.dead)) return;
-  p.hp -= Math.max(1, d - BR + DIF - 1) * (ch.defM || 1);
+  p.hp -= Math.max(1, d - BR + (Duel.on ? 0 : DIF - 1)) * (ch.defM || 1);
   hurtFl = 8;
   if (p.hp <= 0 && hasP(7) && !p.rv) { p.rv = true; p.hp = 1; flashT = 8; tone(500, 1500, 0.5, 'triangle', 0.14); burst(p.x + 6, p.y + 10, '#8ff', 24, 7); }
-  p.inv = 90;
+  p.inv = Duel.on ? 50 : 90;
   p.hurt = 14;
   p.kb = (p.x < sx ? -1 : 1) * 1.4;
   p.vy = -2.5;
@@ -76,7 +76,7 @@ function hurtPlayer(d, sx) {
   p.atk = 0;
   p.spin = 0;
   shake = 8;
-  hs = 5;
+  hs = Duel.on ? 0 : 5;
   tone(200, 50, 0.25, 'sawtooth', 0.12);
   burst(p.x + 6, p.y + 10, '#ff5', 8);
 }
