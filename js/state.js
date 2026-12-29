@@ -57,5 +57,5 @@ var STAGES = [
 ];
 var DIF = 1, cla = 0, hurtFl = 0, lowT = 0;
 var DIFN = ['쉬움', '보통', '어려움'], DIFC = ['#6f6', '#ff0', '#f66'];
-var pm = 0, SC = 2, warnT = 0, tm = 0, om = 0, rb = -1, VOL = 0.8, OVR = {}, KM = {};
+var pm = 0, SC = 2, warnT = 0, tm = 0, rb = -1, PSZ = 1, PAL = 1, LFT = false, VOL = 0.8, OVR = {}, KM = {};
 var LOG = ['KeyZ', 'KeyX', 'KeyC', 'KeyA'], LN = ['대시', '점프', '공격', '무기전환'];

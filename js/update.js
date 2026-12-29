@@ -498,7 +498,7 @@ function update() {
     if (pressed.ArrowUp || pressed.ArrowDown) tm = 1 - (tm > 0 ? 1 : 0);
     if (pressed.Enter) {
       if (tm === 0) { state = 'slots'; slSel = 0; slDel = -1; }
-      else { state = 'option'; om = 0; }
+      else DPSettings.open();
     }
     return;
   }
@@ -516,26 +516,6 @@ function update() {
     if (stShow === 30) { tone(120, 40, 0.4, 'sawtooth', 0.14); }
     if (pressed.Backspace || pressed.Escape) { state = 'stage'; return; }
     if (stShow >= 150 || (pressed.Enter && stShow > 30)) startStage(showIdx);
-    return;
-  }
-  if (state === 'option') {
-    if (rb >= 0) return;
-    if (pressed.ArrowUp) { om = (om + 8) % 9; if (TCH && om > 1 && om < 7) om = 1; }
-    if (pressed.ArrowDown) { om = (om + 1) % 9; if (TCH && om > 1 && om < 7) om = 7; }
-    if (om === 0 && (pressed.ArrowLeft || pressed.ArrowRight)) {
-      VOL = Math.max(0, Math.min(1, Math.round((VOL + (pressed.ArrowRight ? 0.1 : -0.1)) * 10) / 10));
-      tone(600, 600, 0.08, 'square', 0.08);
-      saveOpt();
-    }
-    if (om === 7 && (pressed.ArrowLeft || pressed.ArrowRight)) { DIF = (DIF + (pressed.ArrowRight ? 1 : 2)) % 3; saveOpt(); tone(600, 600, 0.08, 'square', 0.08); }
-    if (pressed.Enter) {
-      if (om === 7) { DIF = (DIF + 1) % 3; saveOpt(); tone(600, 600, 0.08, 'square', 0.08); }
-      else if (om === 1) { muted = !muted; saveOpt(); }
-      else if (om >= 2 && om <= 5) rb = om - 2;
-      else if (om === 6) { OVR = {}; buildKM(); saveOpt(); }
-      else if (om === 8) state = 'title';
-    }
-    if (pressed.Backspace) state = 'title';
     return;
   }
   if (state === 'select') {
@@ -639,19 +619,14 @@ function update() {
   }
   if (state === 'pause') {
     if (pressed.Escape || pressed.Backspace) { state = 'play'; return; }
-    if (pressed.ArrowUp) pm = (pm + 5) % 6;
-    if (pressed.ArrowDown) pm = (pm + 1) % 6;
-    if (pm === 3 && (pressed.ArrowLeft || pressed.ArrowRight)) {
-      VOL = Math.max(0, Math.min(1, Math.round((VOL + (pressed.ArrowRight ? 0.1 : -0.1)) * 10) / 10));
-      tone(600, 600, 0.08, 'square', 0.08);
-      saveOpt();
-    }
+    if (pressed.ArrowUp) pm = (pm + 4) % 5;
+    if (pressed.ArrowDown) pm = (pm + 1) % 5;
     if (pressed.Enter) {
       if (pm === 0) state = 'play';
       else if (pm === 1) startStage(stageIdx);
       else if (pm === 2) { state = 'stage'; sv = true; autoFin = false; ct = 0; }
-      else if (pm === 4) { muted = !muted; saveOpt(); }
-      else if (pm === 5) { cfBack = 'pause'; conf = 1; state = 'confirm'; }
+      else if (pm === 3) DPSettings.open();
+      else if (pm === 4) { cfBack = 'pause'; conf = 1; state = 'confirm'; }
     }
     return;
   }

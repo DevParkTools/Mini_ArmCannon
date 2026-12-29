@@ -224,28 +224,17 @@ function drawStatus() {
   drawText('벽에서 점프 = 벽차기' + (ch.type === 'shot' ? ' · 공격 꾹 = 차지' : ' · 2단 점프 후 공격 = 반월참') + (ch.hover ? ' · 점프 꾹 = 호버링' : ''), W / 2, 269, 8, PALE, 'center');
 }
 function drawPause() {
-  var PM = ['계속하기', '스테이지 다시 시작', '스테이지 선택으로', '볼륨', '소리 ' + (muted ? 'OFF' : 'ON'), '메인 화면으로'], i, v2, py, on;
+  var PM = ['계속하기', '스테이지 다시 시작', '스테이지 선택으로', '설정', '메인 화면으로'], i, py, on;
   ctx.fillStyle = 'rgba(5,9,20,0.72)';
   ctx.fillRect(0, 0, W, H);
   panel(112, 30, 256, 214, GOLD, DEEP, 14);
   drawText('잠깐 쉬기', W / 2, 55, 18, GOLD, 'center');
-  for (i = 0; i < 6; i++) {
-    py = 66 + i * 28;
+  for (i = 0; i < 5; i++) {
+    py = 68 + i * 34;
     on = pm === i;
-    panel(128, py, 224, 23, on ? GOLD : '#5ab4cc', on ? GOLD : NAVY, 6);
-    drawText(PM[i], i === 3 ? 140 : W / 2, py + 16, 11, on ? INK : '#eef4ff', i === 3 ? 'left' : 'center');
-    if (i === 3) {
-      for (v2 = 0; v2 < 10; v2++) {
-        ctx.fillStyle = v2 < Math.round(VOL * 10) ? (on ? INK : '#8cf') : (on ? '#b8892a' : '#0f4556');
-        ctx.fillRect(236 + v2 * 10, py + 7, 8, 10);
-      }
-      (function (yy) {
-        reg(128, yy, 100, 23, function () { pm = 3; pressed.ArrowLeft = true; });
-        reg(232, yy, 120, 23, function () { pm = 3; pressed.ArrowRight = true; });
-      })(py);
-    } else {
-      (function (k, yy) { reg(128, yy, 224, 23, function () { if (pm === k) pressed.Enter = true; else pm = k; }); })(i, py);
-    }
+    panel(128, py, 224, 28, on ? GOLD : '#5ab4cc', on ? GOLD : NAVY, 6);
+    drawText(PM[i], W / 2, py + 19, 12, on ? INK : '#eef4ff', 'center');
+    (function (k, yy) { reg(128, yy, 224, 28, function () { pm = k; pressed.Enter = true; }); })(i, py);
   }
   drawText(hint('↑↓ 선택 · ENTER 확인 · ESC 닫기', '항목을 탭하세요'), W / 2, 258, 9, PALE, 'center');
 }

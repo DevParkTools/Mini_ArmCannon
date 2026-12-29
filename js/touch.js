@@ -209,7 +209,14 @@ function placeControls() {
   ctlSet(TCT.f, xr - u * 2.55 - u * 0.74, yb - u * 1.3 - u * 0.74, u * 0.74, u * 0.74, nova);
   ctlSet(TCT.ok, xr - u * 1.25, yb - u * 0.4 - u * 1.25, u * 1.25, u * 1.25, false);
   ctlSet(TCT.bk, xr - u * 1.45 - u, yb - u * 0.15 - u, u, u, false);
-  ss = Math.max(30, Math.min(40, Math.round(u * 0.55)));
+  for (i = 0; i < CTL.length; i++) {
+    x = CTL[i];
+    if (x.kind === 'pad' || x.kind === 'btn') {
+      if (LFT && x.vis) ctlSet(x, sw - x.x - x.w, x.y, x.w, x.h, true);
+      if (x.id !== 'info' && x.id !== 'menu') x.el.style.opacity = PAL;
+    }
+  }
+  ss = Math.max(34, Math.min(44, Math.round(TU / PSZ * 0.6)));
   row = [];
   if (show && document.fullscreenEnabled) row.push(TCT.fs);
   if (show) row.push(TCT.mute);
@@ -273,17 +280,17 @@ function layout() {
   } else if (sw >= sh) {
     LM = 'land';
     ah = sh - st - sb;
-    cw = Math.min(aw, ah * 16 / 9);
+    cw = Math.min(aw, ah * 16 / 9, Math.max(ah * 1.55, aw - 250));
     CL = sl + (aw - cw) / 2;
     CHT = Math.round(cw * 9 / 16);
-    CT = Math.round(st + (ah - CHT) / 2);
-    TU = Math.max(44, Math.min(80, Math.round(Math.min(CHT * 0.165, aw / 7))));
+    CT = Math.round(st + (ah - CHT) * 0.2);
+    TU = Math.max(44, Math.min(80, Math.round(Math.min(ah * 0.158, aw / 7)))) * PSZ;
   } else {
     LM = 'port';
     cw = sw;
     CL = 0;
     CHT = Math.round(cw * 9 / 16);
-    TU = Math.max(40, Math.min(84, Math.floor(sw / 6.9)));
+    TU = Math.max(40, Math.min(84, Math.floor(sw / 6.9))) * Math.min(1.04, PSZ);
     CT = Math.round(st + 44 + Math.max(0, (sh - st - sb - 44 - TU * 3.6 - CHT) * 0.42));
   }
   CWD = Math.round(cw);

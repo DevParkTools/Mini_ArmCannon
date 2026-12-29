@@ -25,30 +25,10 @@ function drawTitle() {
   drawText(hint('↑↓ 선택 · ENTER 확인', '메뉴를 탭하세요'), 12, H - 6, 8, INK);
   drawText('© DEVPARK', W - 12, H - 6, 8, INK, 'right');
 }
-function drawOption() {
-  var i, y, v, yi, on, R = ['볼륨', '소리', LN[0], LN[1], LN[2], LN[3], '키 기본값', '난이도', '돌아가기'];
-  backdrop();
-  header('설정', '');
-  for (i = 0, yi = 0; i < 9; i++) {
-    if (TCH && i > 1 && i < 7) continue;
-    y = 36 + yi * 24;
-    yi++;
-    on = om === i;
-    panel(90, y, 300, 21, on ? GOLD : '#5ab4cc', on ? NAVY : DEEP, 6);
-    if (on) { ctx.fillStyle = GOLD; ctx.fillRect(92, y + 3, 4, 16); }
-    drawText(R[i], 110, y + 15, 11, on ? GOLD : '#eef4ff');
-    (function (k, yy) { reg(90, yy, 300, 21, function () { om = k; if (k !== 0 && !(k >= 2 && k <= 5)) pressed.Enter = true; }); })(i, y);
-    if (i === 0) {
-      for (v = 0; v < 10; v++) (function (q, yy) { reg(250 + q * 10, yy + 2, 10, 17, function () { om = 0; VOL = (q + 1) / 10; saveOpt(); tone(600, 600, 0.08, 'square', 0.08); }); })(v, y);
-      for (v = 0; v < 10; v++) {
-        ctx.fillStyle = v < Math.round(VOL * 10) ? GOLD : '#0f4556';
-        ctx.fillRect(250 + v * 10, y + 5, 8, 11);
-      }
-    } else if (i === 1) drawText(muted ? 'OFF' : 'ON', 250, y + 15, 11, muted ? '#ff6a5c' : '#7dff9b');
-    else if (i === 7) drawText('◀ ' + DIFN[DIF] + ' ▶', 250, y + 15, 11, DIFC[DIF]);
-    else if (i >= 2 && i <= 5) drawText(rb === i - 2 ? '키를 누르세요...' : codeName(OVR[LOG[i - 2]] || LOG[i - 2]), 250, y + 15, 11, rb === i - 2 ? GOLD : '#fff');
-  }
-  drawText(hint('←→ 볼륨 · ENTER 선택 · BACKSPACE 뒤로', '볼륨 막대를 탭하세요'), W / 2, 263, 9, PALE, 'center');
-  back(404, 6);
-  if (rb >= 0) reg(0, 0, W, H, function () { rb = -1; });
+function drawKeyWait() {
+  ctx.fillStyle = 'rgba(5,9,20,0.78)';
+  ctx.fillRect(0, 0, W, H);
+  panel(100, 96, 280, 78, GOLD, DEEP, 12);
+  drawText(LN[rb] + ' 키를 누르세요', W / 2, 132, 15, GOLD, 'center');
+  drawText('ENTER나 ESC를 누르면 취소', W / 2, 156, 9, PALE, 'center');
 }

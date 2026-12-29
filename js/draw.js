@@ -690,10 +690,10 @@ function draw() {
   if (state === 'equip') drawEquip();
   else if (state === 'bossshow') drawBossShow();
   else if (state === 'title') drawTitle();
-  else if (state === 'option') drawOption();
   else if (state === 'select') drawSelect();
   else if (state === 'slots') drawSlots();
   else if (state === 'stage') drawStageSel();
   else if (state === 'confirm' && cfBack === 'stage') { drawStageSel(); drawConfirm(); }
   else drawGame();
+  if (rb >= 0) drawKeyWait();
 }

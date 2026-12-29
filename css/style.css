@@ -16,3 +16,4 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavi
 .pa{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:24%;background:rgba(20,90,112,.42);border:2px solid #ffc93c;pointer-events:none}
 .pa.on{background:#ffc93c}
 .tip{position:absolute;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:18px;background:rgba(20,90,112,.92);border:1px solid #8cf;color:#fff;font:700 13px NH,sans-serif;pointer-events:none;white-space:nowrap}
+#stage{background:linear-gradient(#0f4a5c,#2a86a0 55%,#0f4a5c)}

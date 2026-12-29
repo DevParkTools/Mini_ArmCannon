@@ -34,12 +34,13 @@ function tinted(n, color) {
   TINT[key] = c;
   return c;
 }
-var BGC = [], TC = [];
+var BGC = [null, null], BGK = [-1, -1], TC = [];
 function drawLayer(l) {
-  var i = ST.gm * 2 + l, im = BGS[i], c = BGC[i], g, x, y;
+  var i = ST.gm * 2 + l, im = BGS[i], c = BGC[l], g, x, y;
   if (!im.complete) return;
-  if (!c || c.width !== W * SC) {
-    c = BGC[i] = c || document.createElement('canvas');
+  if (!c || BGK[l] !== i || c.width !== W * SC) {
+    BGK[l] = i;
+    c = BGC[l] = c || document.createElement('canvas');
     c.width = W * SC;
     c.height = H * SC;
     g = c.getContext('2d');

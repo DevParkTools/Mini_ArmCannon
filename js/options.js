@@ -1,57 +1,21 @@
-function resize() {
-  if (!cv || !ctx) return;
-  layout();
-  var dpr = window.devicePixelRatio || 1;
-  SC = Math.max(2, Math.min(TCH ? 4 : 6, 2 * Math.round(CWD * dpr / W / 2)));
-  if (cv.width !== W * SC) {
-    cv.width = W * SC;
-    cv.height = H * SC;
-  }
-  needDraw = true;
-}
-function buildKM() {
-  var i, L;
-  KM = {};
-  for (i = 0; i < 4; i++) { L = LOG[i]; KM[OVR[L] || L] = L; }
-  for (i = 0; i < 4; i++) if (!KM[LOG[i]]) KM[LOG[i]] = '__none';
-}
-function saveOpt() {
-  try { localStorage.setItem('nh_opt', JSON.stringify({v: VOL, m: muted, o: OVR, d: DIF})); } catch (e) {}
-}
-function loadOpt() {
-  try {
-    var d = JSON.parse(localStorage.getItem('nh_opt') || 'null');
-    if (d) {
-      VOL = typeof d.v === 'number' ? d.v : 0.8;
-      muted = !!d.m;
-      OVR = d.o || {};
-      DIF = d.d === 0 || d.d === 2 ? d.d : 1;
-    }
-  } catch (e) {}
-  buildKM();
-}
-function assignKey(code) {
-  if (rb < 0 || !code) return;
-  var bad = ['Enter', 'Escape', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyM'];
-  if (bad.indexOf(code) >= 0) { rb = -1; return; }
-  var L = LOG[rb], old = OVR[L] || L, L2 = KM[code];
-  if (L2 && L2 !== '__none' && L2 !== L) OVR[L2] = old;
-  OVR[L] = code;
-  buildKM();
-  saveOpt();
-  rb = -1;
-}
-function codeName(c) {
-  return String(c).replace('Key', '').replace('Digit', '').replace('Arrow', '').toUpperCase();
-}
-function drawTextO(s2, x, y, size, c, al) {
-  ctx.font = FN + size + FF;
-  ctx.textAlign = al || 'left';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(3, size / 8);
-  ctx.strokeStyle = '#10131f';
-  ctx.strokeText(s2, x, y);
-  ctx.fillStyle = c;
-  ctx.fillText(s2, x, y);
-}
-var TGB = null, TGP = null, TGN = null, TGH = null, TGG = null, TMH = [], TML = ['때 밀러 가기', '설정'];
+(function () {
+  var rows = [
+    {tab: 'sound', type: 'toggle', label: '소리 끄기', get: function () { return muted; }, set: function (v) { muted = v; }},
+    {tab: 'sound', type: 'range', label: '소리 크기', get: function () { return VOL; }, set: function (v) { VOL = v; }, done: function () { tone(600, 600, 0.08, 'square', 0.08); }},
+    {tab: 'control', type: 'range', label: '버튼 크기', min: 0.8, max: 1.2, step: 0.05, when: function () { return TCH; }, get: function () { return PSZ; }, set: function (v) { PSZ = v; resize(); }},
+    {tab: 'control', type: 'range', label: '버튼 진하기', min: 0.3, max: 1, step: 0.05, when: function () { return TCH; }, get: function () { return PAL; }, set: function (v) { PAL = v; resize(); }},
+    {tab: 'control', type: 'toggle', label: '왼손 모드', when: function () { return TCH; }, get: function () { return LFT; }, set: function (v) { LFT = v; resize(); }}
+  ];
+  LOG.forEach(function (code, i) {
+    rows.push({tab: 'control', type: 'button', label: LN[i], close: true, when: function () { return !TCH && !Duel.on; }, text: function () { return codeName(OVR[code] || code); }, run: function () { rb = i; }});
+  });
+  rows.push({tab: 'control', type: 'button', label: '키 기본값', text: '되돌리기', when: function () { return !TCH && !Duel.on; }, run: function () { OVR = {}; buildKM(); saveOpt(); }});
+  rows.push({tab: 'game', type: 'choice', label: '난이도', hint: '대전에는 적용되지 않습니다', options: DIFN.map(function (n, i) { return [i, n]; }), get: function () { return DIF; }, set: function (v) { DIF = v; }});
+  DPQuality.onChange(resize);
+  DPSettings.setup({
+    theme: {bg: '#0f4a5c', text: '#f2fbff', accent: '#ffc93c', accentText: '#101830', line: '#08222c', off: '#3a7488'},
+    rows: rows,
+    onChange: saveOpt,
+    onOpen: function () { lostFocus(); }
+  });
+})();

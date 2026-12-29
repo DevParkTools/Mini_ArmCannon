@@ -56,16 +56,16 @@ function foeAi() {
     if ((go < 0 && Q.x < 20) || (go > 0 && Q.x > 448)) { go = 0; if (Q.ground && ad < 60) { Q.dashT = 26; Q.dd = dir; Q.vy = -5.4; Q.ground = false; } }
     if (Q.ground && dy < -30 && qAi() < [0.02, 0.035, 0.05][lv]) { Q.vy = -5.4; Q.ground = false; }
     if (Q.ground && ad > 200 && qAi() < 0.01) { Q.dashT = 26; Q.dd = dir; }
-    Q.vx = go * [1.1, 1.35, 1.5][lv];
+    Q.vx = go * [0.85, 1.2, 1.45][lv];
     Q.face = dir;
     if (Q.wind > 0) {
       Q.charge += 2;
-      if (Q.charge >= T2 && Math.abs(dy) < 20) { foeFire(2); Q.charge = 0; Q.wind = 0; Q.cd = [80, 55, 34][lv]; }
+      if (Q.charge >= T2 && Math.abs(dy) < 20) { foeFire(2); Q.charge = 0; Q.wind = 0; Q.cd = [140, 80, 46][lv]; }
       else if (Q.charge > 170) { foeFire(1); Q.charge = 0; Q.wind = 0; Q.cd = 30; }
     } else if (Q.cd > 0) Q.cd--;
     else if (Math.abs(dy) < 20) {
-      if (qAi() < [0.15, 0.3, 0.4][lv]) { Q.wind = 1; Q.charge = 1; }
-      else { foeFire(0); Q.cd = Q.n > 0 ? 14 : [75, 52, 34][lv]; Q.n = Q.n > 0 ? Q.n - 1 : 2; }
+      if (qAi() < [0.1, 0.25, 0.4][lv]) { Q.wind = 1; Q.charge = 1; }
+      else { foeFire(0); Q.cd = Q.n > 0 ? 14 : [120, 72, 42][lv]; Q.n = Q.n > 0 ? Q.n - 1 : lv; }
     }
   }
   Q.vy = Math.min(6, Q.vy + GR);
@@ -121,7 +121,7 @@ function drawFoe() {
 Duel.setup({
   game: 'Mini_ArmCannon', title: '때 대포 결투', desc: '목욕탕 한복판에서 때 대포로 겨룹니다. 체력 16칸을 먼저 비우면 이깁니다. 공격을 길게 누르면 큰 대포가 나갑니다.', top: 6, topTall: 56,
   theme: {accent: '#ffc93c', accentInk: '#101830', bg: '#0f4a5c', ink: '#ffffff', line: '#8ad8ec'},
-  launcher: {text: '대전하기', css: 'right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 14px)', when: function () { return state === 'title'; }},
+  launcher: {text: '대전하기', css: 'right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 14px)', when: function () { return !DPSettings.isOpen&&state === 'title'; }},
   prepare: function (m) {
     var i, k = QST[m.seed % QST.length];
     for (i in keys) keys[i] = false;
@@ -195,4 +195,4 @@ Duel.setup({
     resize();
   }
 });
-DPRotate.button({css: 'right:18px;top:72px', when: function () { return !Duel.on && !Duel.menu && (state === 'title' || state === 'option' || state === 'pause'); }});
+DPRotate.button({css: 'right:18px;top:72px', when: function () { return !DPSettings.isOpen&&!Duel.on && !Duel.menu && state === 'title'; }});
