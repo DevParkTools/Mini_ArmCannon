@@ -64,6 +64,21 @@ function bgRibbon(y, h, c, f, p, sw) {
   ctx.fillStyle = c;
   for (x = -(q % p) - p; x < W + p; x += p) ctx.fillRect(Math.floor(x), y, sw, h);
 }
+var lavaW = new DPFx.Water('#ffe27a', 0.85, 0.7), dashRib = new DPFx.Ribbon(16), shotRibs = [new DPFx.Ribbon(12), new DPFx.Ribbon(12), new DPFx.Ribbon(12)], shotRi = 0;
+function drawSteam() {
+  if (!DPFx.ok || !ST || ST.v) return;
+  for (var i = 0; i < 4; i++) {
+    var w = 190 + (i % 3) * 46, sp = W + w, x = ((i * 191 + t * (0.12 + i * 0.05) - cam * (0.3 + i * 0.08)) % sp + sp) % sp - w;
+    ctx.globalAlpha = 0.17 + 0.05 * Math.sin(t * 0.012 + i * 2);
+    ctx.drawImage(DPFx.cloud(i, '#ffffff', '#c4d8e6'), x, H - 92 - (i % 2) * 26 + Math.sin(t * 0.008 + i) * 6, w, w * 0.47);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawBulRib(b) {
+  if (!b.rib) { b.rib = shotRibs[shotRi = (shotRi + 1) % shotRibs.length]; b.rib.clear(); }
+  b.rib.push(b.x + b.w / 2, b.y + b.h / 2);
+  b.rib.draw(ctx, b.h * 0.9, ch.acc, 0.6);
+}
 function drawBG() {
   if (!ST || !bgG) return;
   ctx.fillStyle = bgG;
@@ -75,6 +90,13 @@ function drawBG() {
   if (ST.v) {
     ctx.fillStyle = '#ff5a1a';
     for (x = 0; x < W; x += 8) ctx.fillRect(x, LH - 32 - Math.floor(camY) + Math.floor(Math.sin(x * 0.1 + t * 0.1) * 3), 8, 40);
+    if (DPFx.ok) {
+      ctx.save();
+      ctx.translate(-cam, LH - 34 - Math.floor(camY));
+      ctx.fillStyle = lavaW.pattern(ctx, t / 60);
+      ctx.fillRect(cam, 4, W, 44);
+      ctx.restore();
+    }
     ctx.fillStyle = '#ffd24a';
     for (x = 0; x < W; x += 24) ctx.fillRect(x + (t % 24), LH - 24 - Math.floor(camY), 6, 2);
   }
@@ -457,6 +479,7 @@ function drawBul(b) {
     return;
   }
   if (b.big) {
+    drawBulRib(b);
     ctx.globalAlpha = 0.55;
     drawOrb({x: b.vx > 0 ? b.x - 10 : b.x + b.w - 2, y: b.y + 3, w: 12, h: b.h - 6, c: ch.color});
     ctx.globalAlpha = 1;
@@ -549,6 +572,10 @@ function drawGame() {
     drawHero(trail[i], ch, true);
   }
   ctx.globalAlpha = 1;
+  if (player && state === 'play') {
+    dashRib.push(player.x + 6, player.y + 10, player.dashT > 0 || player.dj ? 1 : 0);
+    dashRib.draw(ctx, 15, ch.acc, 0.55);
+  } else dashRib.clear();
   for (i = 0; i < bullets.length; i++) drawBul(bullets[i]);
   for (i = 0; i < ebul.length; i++) drawOrb(ebul[i]);
   if (state === 'ready' && player && rdy >= 120 && rdy < 140) {
@@ -574,6 +601,11 @@ function drawGame() {
   }
   drawBubbles();
   ctx.restore();
+  drawSteam();
+  if (shake > 9 && state !== 'pause') {
+    var bx = boss && boss.active ? boss.x + boss.w / 2 : player ? player.x : cam + W / 2, by = boss && boss.active ? boss.y + boss.h / 2 : player ? player.y : camY + H / 2;
+    DPFx.blur(ctx, (bx - cam) * SC, (by - camY) * SC, Math.min(0.07, (shake - 9) * 0.004));
+  }
   if (state === 'play' || state === 'heart') {
     for (i = 0; i < 12; i++) {
       var sx2 = (i * 67 + t * 0.25 * (1 + i % 3) + Math.sin(t / 40 + i) * 8) % W, sy2 = H - ((t * 0.35 * (1 + i % 3) + i * 41) % H);

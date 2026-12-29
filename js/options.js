@@ -1,5 +1,6 @@
 (function () {
   var rows = [
+    DPFx.row,
     {tab: 'sound', type: 'toggle', label: '소리 끄기', get: function () { return muted; }, set: function (v) { muted = v; }},
     {tab: 'sound', type: 'range', label: '소리 크기', get: function () { return VOL; }, set: function (v) { VOL = v; }, done: function () { tone(600, 600, 0.08, 'square', 0.08); }},
     {tab: 'control', type: 'range', label: '버튼 크기', min: 0.8, max: 1.2, step: 0.05, when: function () { return TCH; }, get: function () { return PSZ; }, set: function (v) { PSZ = v; resize(); }},
