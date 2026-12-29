@@ -545,7 +545,7 @@ function drawMon(e) {
 function drawGame() {
   drawBG();
   var i, s;
-  var sx = shake > 0 ? Math.floor(Math.random() * 5 - 2) : 0, sy = shake > 0 ? Math.floor(Math.random() * 5 - 2) : 0;
+  var sx = shake > 9 ? Math.floor(Math.random() * 3 - 1) : 0, sy = shake > 9 ? Math.floor(Math.random() * 3 - 1) : 0;
   ctx.save();
   ctx.translate(-Math.floor(cam) + sx, -Math.floor(camY) + sy);
   for (i = 0; i < SOL.length; i++) {
@@ -602,10 +602,6 @@ function drawGame() {
   drawBubbles();
   ctx.restore();
   drawSteam();
-  if (shake > 9 && state !== 'pause') {
-    var bx = boss && boss.active ? boss.x + boss.w / 2 : player ? player.x : cam + W / 2, by = boss && boss.active ? boss.y + boss.h / 2 : player ? player.y : camY + H / 2;
-    DPFx.blur(ctx, (bx - cam) * SC, (by - camY) * SC, Math.min(0.07, (shake - 9) * 0.004));
-  }
   if (state === 'play' || state === 'heart') {
     for (i = 0; i < 12; i++) {
       var sx2 = (i * 67 + t * 0.25 * (1 + i % 3) + Math.sin(t / 40 + i) * 8) % W, sy2 = H - ((t * 0.35 * (1 + i % 3) + i * 41) % H);
@@ -657,7 +653,7 @@ function drawGame() {
     }
   }
   if (hurtFl > 0) {
-    ctx.fillStyle = 'rgba(255,40,40,' + hurtFl * 0.035 + ')';
+    ctx.fillStyle = 'rgba(255,40,40,' + hurtFl * 0.016 + ')';
     ctx.fillRect(0, 0, W, H);
     hurtFl--;
   }
@@ -671,7 +667,7 @@ function drawGame() {
     if (lowT === 0) tone(1100, 1100, 0.06, 'square', 0.05);
   }
   if (flashT > 0) {
-    ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, flashT / 8) + ')';
+    ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.18, flashT / 45) + ')';
     ctx.fillRect(0, 0, W, H);
   }
   if (cpT > 0) {
@@ -679,7 +675,7 @@ function drawGame() {
     arrow(196, 28, 96, 18, GOLD);
     drawText('CHECKPOINT', 240, 41, 11, INK, 'center');
   }
-  if (warnT > 0 && Math.floor(t / 6) % 2) drawTextO('중간 때', W / 2, 70, 20, '#ff0', 'center');
+  if (warnT > 0 && Math.floor(t / 16) % 2) drawTextO('중간 때', W / 2, 70, 20, '#ff0', 'center');
   if (state === 'ready' && ST) {
     var lb = rsp ? 0 : rdy < 100 ? 26 : Math.max(0, 26 - (rdy - 100) * 1.3);
     ctx.fillStyle = '#000';
