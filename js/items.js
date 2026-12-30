@@ -32,7 +32,14 @@ function toggleEquip(i) {
   applyUpg();
   tone(700, 1000, 0.08, 'square', 0.06);
 }
-function reg(x, y, w, h, fn) { HIT.push({x: x, y: y, w: w, h: h, fn: fn}); }
+function reg(x, y, w, h, fn) {
+  if (BOXR && !(w >= W && h >= H) && (x + w / 2 < BOXR[0] || x + w / 2 > BOXR[0] + BOXR[2] || y + h / 2 < BOXR[1] || y + h / 2 > BOXR[1] + BOXR[3])) return;
+  if (BOXK) {
+    if (w >= W && h >= H) { x = 0; y = 0; w = BOXW; h = BOXH; }
+    else { x = x * BOXK + BOXX; y = y * BOXK + BOXY; w *= BOXK; h *= BOXK; }
+  }
+  HIT.push({x: x, y: y, w: w, h: h, fn: fn});
+}
 function tapAt(x, y, out) {
   for (var i = HIT.length - 1; i >= 0; i--) {
     var r = HIT[i];
@@ -289,7 +296,7 @@ function drawItems() {
 function drawClear() {
   var a = Math.min(0.78, ct / 60), tx = ct < 50 ? W / 2 - (50 - ct) * 10 : W / 2;
   ctx.fillStyle = 'rgba(5,9,20,' + a + ')';
-  ctx.fillRect(0, 0, W, H);
+  fillAll();
   if (ct < 20) return;
   panel(100, 46, 280, 190, GOLD, DEEP, 16);
   cut(102, 48, 276, 40, 14, NAVY);
@@ -303,7 +310,7 @@ function drawClear() {
 function drawEnding() {
   var i, y, L;
   ctx.fillStyle = '#0f4a5c';
-  ctx.fillRect(0, 0, W, H);
+  fillAll();
   for (i = 0; i < 60; i++) {
     ctx.fillStyle = (i + Math.floor(t / 15)) % 5 === 0 ? '#fff' : '#557';
     ctx.fillRect((i * 97) % W, (((i * 53 - ct * 0.3) % H) + H) % H, 1, 1);

@@ -38,6 +38,12 @@ var BGC = [null, null], BGK = [-1, -1], TC = [];
 function drawLayer(l) {
   var i = ST.gm * 2 + l, im = BGS[i], c = BGC[l], g, x, y;
   if (!im.complete) return;
+  if (PV) {
+    var dh = VBY, dw = Math.ceil(dh * 16 / 9);
+    x = -((((cam * (l ? 0.4 : 0.15)) % dw) + dw) % dw);
+    for (x = Math.round(x * SC) / SC; x < W; x += dw) ctx.drawImage(im, x, 0, dw, dh);
+    return;
+  }
   if (!c || BGK[l] !== i || c.width !== W * SC) {
     BGK[l] = i;
     c = BGC[l] = c || document.createElement('canvas');
@@ -63,8 +69,18 @@ function tileImg(i) {
   g.drawImage(ATL, r[0], r[1], r[2], r[3], 0, 0, c.width, c.height);
   return c;
 }
-function drawGround(s) {
-  var c, x, y, w, h;
+var PG = [0, 0, 0, 0];
+function drawGround(o) {
+  var c, x, y, w, h, s = o, a, b;
+  if (PV && !Duel.on) {
+    a = o[1] <= 0 ? Math.floor((camY - 32) / 32) * 32 : o[1];
+    b = o[1] + o[3] >= LH || (o[1] === EY && o[0] >= EX) ? camY + H + 32 : o[1] + o[3];
+    PG[0] = o[0]; PG[1] = Math.min(a, o[1]); PG[2] = o[2]; PG[3] = Math.max(b, o[1] + o[3]) - PG[1];
+    s = PG;
+  } else if (PV && o[1] === 230) {
+    PG[0] = o[0]; PG[1] = o[1]; PG[2] = o[2]; PG[3] = camY + H + 32 - o[1];
+    s = PG;
+  }
   ctx.fillStyle = ST.d;
   ctx.fillRect(s[0], s[1], s[2], s[3]);
   if (!ATL.complete) return;

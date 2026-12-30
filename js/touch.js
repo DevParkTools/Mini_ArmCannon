@@ -258,7 +258,18 @@ function readIns() {
   if (ROT) { INS[0] = l0; INS[1] = t0; INS[2] = r0; INS[3] = b0; }
   else { INS[0] = t0; INS[1] = r0; INS[2] = b0; INS[3] = l0; }
 }
+function setView(sw, sh, st, sb) {
+  PV = true;
+  PVW = wideView();
+  W = Math.round(Math.max(PVW ? 420 : 288, Math.min(480, 560 * sw / sh)) / 2) * 2;
+  H = Math.round(W * sh / sw);
+  VSC = sw / W;
+  VBY = Math.max(270, Math.round(Math.min(H * 0.74, H - (TU * 2.5 + sb) / VSC + 34)));
+  VHY = Math.round((st + 50) / VSC);
+}
+var PVW = false;
 function layout() {
+  PV = false; W = 480; H = 270; VBY = 270; VHY = 0;
   var iw = window.innerWidth, ih = window.innerHeight, sw, sh, st, sr, sb, sl, aw, ah, cw, s = cv.style;
   ROT = false;
   sw = ROT ? ih : iw;
@@ -289,9 +300,10 @@ function layout() {
     LM = 'port';
     cw = sw;
     CL = 0;
-    CHT = Math.round(cw * 9 / 16);
+    CHT = sh;
+    CT = 0;
     TU = Math.max(40, Math.min(84, Math.floor(sw / 6.9))) * Math.min(1.04, PSZ);
-    CT = Math.round(st + 44 + Math.max(0, (sh - st - sb - 44 - TU * 3.6 - CHT) * 0.42));
+    setView(sw, sh, st, sb);
   }
   CWD = Math.round(cw);
   CL = Math.round(CL);
@@ -305,6 +317,7 @@ function layout() {
 function touchVis() {
   var m, k;
   if (!TCH) return;
+  if (PV && PVW !== wideView()) resize();
   m = (state === 'play' || state === 'ready' || state === 'dying' || state === 'heart' || state === 'capsule') ? 'play' : (state === 'clear' || state === 'over' || state === 'ending') ? 'ok' : 'menu';
   k = m + (ch && ch.nova ? 'n' : '') + (state === 'title' ? 't' : '') + (state === 'bossshow' ? 'b' : '');
   if (k !== TKEY) {

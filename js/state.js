@@ -1,6 +1,6 @@
 var cv = document.getElementById('c');
 var ctx = cv ? cv.getContext('2d') : null;
-var W = 480, H = 270, LW = 2400, GR = 0.3;
+var PV = false, VBY = 270, VHY = 0, VSC = 1, BOXK = 0, BOXX = 0, BOXY = 0, W = 480, H = 270, LW = 2400, GR = 0.3;
 var keys = {}, pressed = {}, released = {};
 var state = 'title', sel = 0, t = 0, cam = 0, shake = 0, sid = 0;
 var player = null, ch = null, boss = null;

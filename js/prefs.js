@@ -7,6 +7,12 @@ function resize() {
     cv.width = W * SC;
     cv.height = H * SC;
   }
+  VG = null;
+  bgGrad();
+  if (AR && !Duel.on) {
+    cax = Math.max(0, Math.min(LW - W, AR.x - 10 + (480 - W) / 2));
+    cay = camYAt(EY - 230);
+  }
   needDraw = true;
 }
 function buildKM() {

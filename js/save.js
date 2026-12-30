@@ -52,7 +52,7 @@ function newGame(i, a) {
 function respawn() {
   var p = player;
   if (!p) return;
-  p.x = cpX; p.y = cpY; cam = Math.max(0, Math.min(LW - W, cpX - 200)); camY = Math.max(0, Math.min(LH - H, cpY - 150)); p.face = 1; p.vx = 0; p.vy = 0; p.hp = p.maxhp; p.inv = 90; p.hurt = 0;
+  p.x = cpX; p.y = cpY; cam = camX(cpX); camY = camYAt(cpY - 150); p.face = 1; p.vx = 0; p.vy = 0; p.hp = p.maxhp; p.inv = 90; p.hurt = 0;
   p.dashT = 0; p.dj = false; p.charge = 0; p.atk = 0; p.aj = false; p.ad = false; p.spin = 0; p.kick = 0; p.wd = false; p.nova = 0; p.novaCD = 0; p.ran = 0; p.hold = 0; p.rlock = false; p.rk = 0; p.hov = 55;
   bullets = []; ebul = []; bub = []; parts = []; trail = [];
   if (boss && !boss.dead) boss = mkBoss();

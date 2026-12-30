@@ -464,10 +464,10 @@ function startStage(i) {
   buildStage(i);
   player = {x: SX, y: SY, w: 12, h: 20, vx: 0, vy: 0, pv: 0, face: 1, ground: true, hp: ch.hp, maxhp: ch.hp, inv: 0, dashT: 0, dj: false, wall: 0, kick: 0, kvx: 0, hurt: 0, kb: 0, charge: 0, atk: 0, combo: 0, comboT: 0, cool: 0, shootT: 0, sid: 0, ra: 0, land: 0, healQ: 0};
   bullets = []; ebul = []; parts = []; trail = []; bub = [];
-  csx = Math.max(0, Math.min(LW - W, SX - 200));
-  csy = Math.max(0, Math.min(LH - H, SY - 150));
-  cax = Math.max(0, Math.min(LW - W, AR.x - 10));
-  cay = Math.max(0, Math.min(LH - H, EY - 230));
+  csx = camX(SX);
+  csy = camYAt(SY - 150);
+  cax = Math.max(0, Math.min(LW - W, AR.x - 10 + (480 - W) / 2));
+  cay = camYAt(EY - 230);
   rsp = true;
   cam = csx; camY = csy; cla = 0; hurtFl = 0; shake = 0; cpX = SX; cpY = SY; capT = 0; rdy = 100; pt = 0; stx = -999; items = [];
   player.maxhp = ch.hp + 2 * htCount();
@@ -475,9 +475,7 @@ function startStage(i) {
   for (var wi = 0; wi < 8; wi++) we[wi] = 16;
   boss = mkBoss();
   if (ctx) {
-    bgG = ctx.createLinearGradient(0, 0, 0, H);
-    bgG.addColorStop(0, ST.a);
-    bgG.addColorStop(1, ST.b);
+    bgGrad();
   }
   state = 'ready';
 }
@@ -490,6 +488,8 @@ function update() {
     if (Duel.live) { updatePlayer(); updateBullets(); }
     else { updParts(); updBubbles(); }
     stepDuel();
+    cam = PV && Q && player ? camPair(player.x + 6, Q.x + 6, 0, LW - W) : 0;
+    camY = PV ? camYAt(0) : 0;
     return;
   }
   if (hs > 0 && state === 'play') { hs--; holdP = true; return; }
@@ -677,12 +677,12 @@ function update() {
   checkItems();
   if (player) {
     if (boss && boss.active) {
-      cam += (cax - cam) * 0.1;
+      cam += ((PV ? camPair(player.x + 6, boss.x + boss.w / 2, AR.x - 10, AR.x + 470 - W) : cax) - cam) * 0.1;
       camY += (cay - camY) * 0.1;
     } else {
       cla += (player.face * 34 - cla) * 0.04;
-      cam += (Math.max(0, Math.min(LW - W, player.x - 200 + cla)) - cam) * 0.2;
-      camY += (Math.max(0, Math.min(LH - H, player.y - 150)) - camY) * 0.15;
+      cam += (camX(player.x + cla) - cam) * 0.2;
+      camY += (camYAt(player.y - 150) - camY) * 0.15;
     }
     if (player.hp <= 0) {
       deathBubbles(player.x + 6, Math.min(player.y + 10, camY + H - 12));

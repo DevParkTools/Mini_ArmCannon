@@ -149,9 +149,7 @@ Duel.setup({
     bullets = []; ebul = []; parts = []; trail = []; bub = []; QB.length = 0;
     cam = 0; camY = 0; csx = 0; csy = 0; cla = 0; hurtFl = 0; shake = 0; hs = 0; capT = 0; cpT = 0; warnT = 0; flashT = 0; qT = 0;
     if (ctx) {
-      bgG = ctx.createLinearGradient(0, 0, 0, H);
-      bgG.addColorStop(0, ST.a);
-      bgG.addColorStop(1, ST.b);
+      bgGrad();
     }
     state = 'play';
     TKEY = '';

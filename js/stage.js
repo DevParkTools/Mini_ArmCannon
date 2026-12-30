@@ -59,3 +59,74 @@ function begin(g, lh, thick) {
 }
 function end() { F(100); EX = C.x; EY = C.g; }
 function F(w) { BG(C.x, C.g, w); C.x += w; }
+
+function camX(x) { return Math.max(0, Math.min(LW - W, x - (PV ? W * 0.42 : 200))); }
+function camYAt(y) { return PV ? Math.max(0, Math.min(LH - 270, y)) - (VBY - 270) : Math.max(0, Math.min(LH - H, y)); }
+function camPair(a, b, lo, hi) {
+  var x = (a + b) / 2 - W / 2;
+  x = Math.max(a - (W - 60), Math.min(a - 60, x));
+  return Math.max(lo, Math.min(hi, x));
+}
+function wideView() { return Duel.on || !!(boss && (boss.active || boss.pre > 0) && state !== 'title' && state !== 'stage'); }
+function bgGrad() {
+  if (!ctx || !ST) return;
+  bgG = ctx.createLinearGradient(0, 0, 0, H);
+  bgG.addColorStop(0, ST.a);
+  bgG.addColorStop(1, ST.b);
+}
+function fillAll() {
+  if (BOXK) ctx.fillRect(-BOXX / BOXK, -BOXY / BOXK, BOXW / BOXK, BOXH / BOXK);
+  else ctx.fillRect(0, 0, W, H);
+}
+var BOXW = 480, BOXH = 270, BOXR = null;
+function boxAt(fn, k, x, y, r) {
+  BOXW = W; BOXH = H;
+  BOXK = k; BOXX = x; BOXY = y; BOXR = r;
+  W = 480; H = 270;
+  ctx.save();
+  if (r) {
+    ctx.beginPath();
+    ctx.rect(x + r[0] * k, y + r[1] * k, r[2] * k, r[3] * k);
+    ctx.clip();
+  }
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  fn();
+  ctx.restore();
+  W = BOXW; H = BOXH;
+  BOXK = 0; BOXR = null;
+}
+function box(fn, cy, vw) {
+  if (!PV || BOXK) { fn(); return; }
+  var k = W / (vw || 480);
+  boxAt(fn, k, W / 2 - 240 * k, Math.round(H * cy - 135 * k), null);
+}
+var PVR = {
+  slots: [[[0, 0, 250, 31]], [[54, 42, 372, 196]], [[6, 246, 74, 24]]],
+  stage: [[[0, 0, 250, 31]], [[6, 32, 316, 218]], [[320, 32, 154, 220]], [[8, 250, 140, 20], [366, 250, 108, 20]]],
+  select: [[[0, 0, 250, 31], [400, 0, 80, 31]], [[4, 33, 238, 210]], [[238, 33, 238, 210]], [[140, 242, 200, 26]]],
+  status: [[[0, 0, 250, 31], [400, 0, 80, 31]], [[4, 33, 172, 218]], [[176, 33, 300, 218]]],
+  equip: [[[192, 6, 282, 60]], [[4, 4, 188, 154]], [[2, 156, 162, 106]], [[192, 70, 282, 192]]]
+};
+function split(fn, rows) {
+  var i, j, r, tw, th = 0, ks = [], av = H - VHY - 16, f = 1, y, x, mw = W - 12;
+  for (i = 0; i < rows.length; i++) {
+    tw = 0;
+    for (j = 0; j < rows[i].length; j++) tw += rows[i][j][2];
+    ks[i] = Math.min(1.35, mw / tw);
+    th += rows[i][0][3] * ks[i] + 6;
+  }
+  if (th > av) f = av / th;
+  y = VHY + Math.max(0, (av - th * f) * 0.4);
+  for (i = 0; i < rows.length; i++) {
+    tw = 0;
+    for (j = 0; j < rows[i].length; j++) tw += rows[i][j][2] * ks[i] * f;
+    x = (W - tw) / 2;
+    for (j = 0; j < rows[i].length; j++) {
+      r = rows[i][j];
+      boxAt(fn, ks[i] * f, x - r[0] * ks[i] * f, y - r[1] * ks[i] * f, r);
+      x += r[2] * ks[i] * f;
+    }
+    y += (rows[i][0][3] * ks[i] + 6) * f;
+  }
+}

@@ -264,7 +264,7 @@ function updateBullets() {
       continue;
     }
     if (player && rect(q, player)) { hurtPlayer(q.dm || 2, q.x); ebul.splice(j, 1); continue; }
-    if (q.x < cam - 20 || q.x > cam + W + 20 || q.y < camY - 40 || q.y > camY + H + 40) ebul.splice(j, 1);
+    if (q.x < cam - Math.max(20, 500 - W) || q.x > cam + Math.max(W + 20, 500) || q.y < camY - 40 || q.y > camY + H + 40) ebul.splice(j, 1);
   }
   if (parts.length > 260) parts.splice(0, parts.length - 260);
   for (var k = parts.length - 1; k >= 0; k--) {

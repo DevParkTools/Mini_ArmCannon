@@ -70,7 +70,7 @@ function drawSteam() {
   for (var i = 0; i < 4; i++) {
     var w = 190 + (i % 3) * 46, sp = W + w, x = ((i * 191 + t * (0.12 + i * 0.05) - cam * (0.3 + i * 0.08)) % sp + sp) % sp - w;
     ctx.globalAlpha = 0.17 + 0.05 * Math.sin(t * 0.012 + i * 2);
-    ctx.drawImage(DPFx.cloud(i, '#ffffff', '#c4d8e6'), x, H - 92 - (i % 2) * 26 + Math.sin(t * 0.008 + i) * 6, w, w * 0.47);
+    ctx.drawImage(DPFx.cloud(i, '#ffffff', '#c4d8e6'), x, (PV ? VBY : H) - 92 - (i % 2) * 26 + Math.sin(t * 0.008 + i) * 6, w, w * 0.47);
   }
   ctx.globalAlpha = 1;
 }
@@ -89,12 +89,12 @@ function drawBG() {
   drawLayer(1);
   if (ST.v) {
     ctx.fillStyle = '#ff5a1a';
-    for (x = 0; x < W; x += 8) ctx.fillRect(x, LH - 32 - Math.floor(camY) + Math.floor(Math.sin(x * 0.1 + t * 0.1) * 3), 8, 40);
+    for (x = 0; x < W; x += 8) ctx.fillRect(x, LH - 32 - Math.floor(camY) + Math.floor(Math.sin(x * 0.1 + t * 0.1) * 3), 8, PV ? H : 40);
     if (DPFx.ok) {
       ctx.save();
       ctx.translate(-cam, LH - 34 - Math.floor(camY));
       ctx.fillStyle = lavaW.pattern(ctx, t / 60);
-      ctx.fillRect(cam, 4, W, 44);
+      ctx.fillRect(cam, 4, W, PV ? H : 44);
       ctx.restore();
     }
     ctx.fillStyle = '#ffd24a';
@@ -205,7 +205,7 @@ function drawStageSel() {
   reg(324, 36, 146, 212, SSE);
   back(10, 251);
   drawText(hint('←→↑↓ 선택 · ENTER 출격', '두 번 탭하면 출격'), 204, 263, 8, PALE, 'center');
-  button(370, 251, 100, 16, '목욕용품 [E]', false, 9);
+  button(370, 251, 100, 16, hint('목욕용품 [E]', '목욕용품'), false, 9);
   reg(370, 251, 100, 16, function () { pressed.KeyE = true; });
 }
 function setKey(c, d) {
@@ -550,6 +550,7 @@ function drawGame() {
   ctx.translate(-Math.floor(cam) + sx, -Math.floor(camY) + sy);
   for (i = 0; i < SOL.length; i++) {
     s = SOL[i];
+    if (PV && s[4]) continue;
     if (s[0] > cam + W || s[0] + s[2] < cam || s[1] > camY + H + 20 || s[1] + s[3] < camY - 20) continue;
     drawGround(s);
     var x0 = Math.max(s[0], Math.floor(cam / 16) * 16), x1 = Math.min(s[0] + s[2], cam + W + 16);
@@ -580,11 +581,11 @@ function drawGame() {
   for (i = 0; i < ebul.length; i++) drawOrb(ebul[i]);
   if (state === 'ready' && player && rdy >= 120 && rdy < 140) {
     ctx.fillStyle = '#fff';
-    ctx.fillRect(Math.floor(player.x + 4), 0, 4, Math.floor((player.y + 20) * (rdy - 120) / 20));
+    ctx.fillRect(Math.floor(player.x + 4), Math.min(0, camY), 4, Math.floor((player.y + 20 - Math.min(0, camY)) * (rdy - 120) / 20));
   }
   if (state === 'clear' && player && ct >= 120 && ct < 150) {
     ctx.fillStyle = '#fff';
-    ctx.fillRect(Math.floor(player.x + 4), 0, 4, Math.floor((player.y + 20) * (1 - (ct - 120) / 30)));
+    ctx.fillRect(Math.floor(player.x + 4), Math.min(0, camY), 4, Math.floor((player.y + 20 - Math.min(0, camY)) * (1 - (ct - 120) / 30)));
   }
   if (state === 'play' || state === 'heart' || state === 'capsule' || (state === 'clear' && ct < 120) || (state === 'ready' && rdy >= 140)) {
     if (Duel.on) drawFoe();
@@ -608,6 +609,7 @@ function drawGame() {
       ctx.fillStyle = i % 2 ? 'rgba(190,120,255,0.45)' : 'rgba(255,255,255,0.3)';
       ctx.fillRect(Math.floor(sx2), Math.floor(sy2), 2 + i % 2, 2 + i % 2);
     }
+    if (!PV) {
     if (!VG) {
       VG = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62);
       VG.addColorStop(0, 'rgba(0,0,0,0)');
@@ -615,7 +617,9 @@ function drawGame() {
     }
     ctx.fillStyle = VG;
     ctx.fillRect(0, 0, W, H);
+    }
   }
+  if (VHY) { ctx.save(); ctx.translate(0, VHY); }
   drawHUD();
   if (boss && boss.active && !boss.dead && !(boss.pre > 0) && !(boss.intro > 70)) drawBar(W - 16, 8, boss.intro > 0 ? boss.fill : Math.max(0, boss.hp), boss.maxhp, '#f66');
   if (boss && boss.active && !boss.dead && !(boss.pre > 0) && !(boss.intro > 70)) { ctx.fillStyle = '#aab'; ctx.fillRect(W - 19, 8 + boss.maxhp * 3 + 8, 14, 12); ctx.fillStyle = '#c22'; ctx.fillRect(W - 17, 8 + boss.maxhp * 3 + 10, 10, 8); ctx.fillStyle = '#fff'; ctx.fillRect(W - 15, 8 + boss.maxhp * 3 + 12, 2, 2); ctx.fillRect(W - 11, 8 + boss.maxhp * 3 + 12, 2, 2); }
@@ -629,29 +633,8 @@ function drawGame() {
     ctx.fillRect(W - 15, 8 + midE.mx * 3 + 12, 2, 2);
     ctx.fillRect(W - 11, 8 + midE.mx * 3 + 12, 2, 2);
   }
-  if (midIn > 0) {
-    if (midIn > 110) {
-      if (midIn <= 170 && Math.floor(t / 8) % 2) {
-        ctx.fillStyle = 'rgba(255,0,0,0.18)';
-        ctx.fillRect(0, 0, W, H);
-      }
-      if (midIn <= 170) drawTextO('때 주의!', W / 2, 90, 26, Math.floor(t / 6) % 2 ? '#f33' : '#fff', 'center');
-    } else if (midIn <= 70) {
-      drawTextO(MN[stageIdx] || '중간 때', W / 2, 80, 18, '#ffe36b', 'center');
-      drawText('중간 때', W / 2, 96, 10, '#fff', 'center');
-    }
-  }
-  if (boss && boss.intro > 0) {
-    if (boss.intro > 120) {
-      if (Math.floor(t / 8) % 2) {
-        ctx.fillStyle = 'rgba(255,0,0,0.18)';
-        ctx.fillRect(0, 0, W, H);
-      }
-      drawTextO('때 주의!', W / 2, 90, 26, Math.floor(t / 6) % 2 ? '#f33' : '#fff', 'center');
-    } else {
-      drawTextO(BN[stageIdx] || 'BOSS', W / 2, 80, 18, '#ffe36b', 'center');
-    }
-  }
+  if (VHY) ctx.restore();
+  box(drawNotes, 0.4, 330);
   if (hurtFl > 0) {
     ctx.fillStyle = 'rgba(255,40,40,' + hurtFl * 0.016 + ')';
     ctx.fillRect(0, 0, W, H);
@@ -670,6 +653,38 @@ function drawGame() {
     ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.18, flashT / 45) + ')';
     ctx.fillRect(0, 0, W, H);
   }
+  if (state === 'ready' && ST) {
+    var lb = rsp ? 0 : rdy < 100 ? 26 : Math.max(0, 26 - (rdy - 100) * 1.3);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, lb);
+    ctx.fillRect(0, H - lb, W, lb);
+  }
+  box(drawOver, 0.42, state === 'capsule' || state === 'ending' ? 480 : 300);
+}
+function drawNotes() {
+  if (midIn > 0) {
+    if (midIn > 110) {
+      if (midIn <= 170 && Math.floor(t / 8) % 2) {
+        ctx.fillStyle = 'rgba(255,0,0,0.18)';
+        fillAll();
+      }
+      if (midIn <= 170) drawTextO('때 주의!', W / 2, 90, 26, Math.floor(t / 6) % 2 ? '#f33' : '#fff', 'center');
+    } else if (midIn <= 70) {
+      drawTextO(MN[stageIdx] || '중간 때', W / 2, 80, 18, '#ffe36b', 'center');
+      drawText('중간 때', W / 2, 96, 10, '#fff', 'center');
+    }
+  }
+  if (boss && boss.intro > 0) {
+    if (boss.intro > 120) {
+      if (Math.floor(t / 8) % 2) {
+        ctx.fillStyle = 'rgba(255,0,0,0.18)';
+        fillAll();
+      }
+      drawTextO('때 주의!', W / 2, 90, 26, Math.floor(t / 6) % 2 ? '#f33' : '#fff', 'center');
+    } else {
+      drawTextO(BN[stageIdx] || 'BOSS', W / 2, 80, 18, '#ffe36b', 'center');
+    }
+  }
   if (cpT > 0) {
     cpT--;
     arrow(196, 28, 96, 18, GOLD);
@@ -677,13 +692,11 @@ function drawGame() {
   }
   if (warnT > 0 && Math.floor(t / 16) % 2) drawTextO('중간 때', W / 2, 70, 20, '#ff0', 'center');
   if (state === 'ready' && ST) {
-    var lb = rsp ? 0 : rdy < 100 ? 26 : Math.max(0, 26 - (rdy - 100) * 1.3);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, W, lb);
-    ctx.fillRect(0, H - lb, W, lb);
     if (rdy >= 60 && rdy < 120 && Math.floor(rdy / 6) % 2 === 0) drawTextO('READY', W / 2, 190, 26, '#fff', 'center');
     if (!rsp && rdy >= 14 && rdy < 110) drawTextO(ST.n, W / 2, 130, 16, '#ffe36b', 'center');
   }
+}
+function drawOver() {
   if (capT > 0) {
     panel(104, 68, 272, 54, GOLD, DEEP, 10);
     drawText(mA, W / 2, 92, 16, '#ffe36b', 'center');
@@ -695,7 +708,7 @@ function drawGame() {
     drawEnding();
   } else if (state === 'over') {
     ctx.fillStyle = 'rgba(5,9,20,0.72)';
-    ctx.fillRect(0, 0, W, H);
+    fillAll();
     panel(110, 86, 260, 100, '#ff6a5c', DEEP, 16);
     drawText('GAME OVER', W / 2, 130, 28, '#ff6a5c', 'center');
     drawText(hint('ENTER: 스테이지 선택으로', '화면을 탭하면 스테이지 선택으로'), W / 2, 162, 11, '#fff', 'center');
@@ -715,13 +728,23 @@ function draw() {
   touchVis();
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   ctx.imageSmoothingEnabled = true;
+  if (PV && state === 'title') drawTitleP();
+  else if (PV && (PVR[state] || state === 'confirm' && cfBack === 'stage')) {
+    if (state !== 'status') { backdrop(); split(drawMenus, PVR[state] || PVR.stage); }
+    else { backdrop(); split(drawStatus, PVR.status); }
+    if (state === 'slots' && slDel >= 0) box(drawSlotDel, 0.42, 280);
+    if (state === 'confirm') { HIT.length = 0; box(drawConfirm, 0.42, 280); }
+  } else if (PV && state === 'bossshow') box(drawMenus, 0.42, 330);
+  else drawMenus();
+  if (rb >= 0) box(drawKeyWait, 0.42, 300);
+}
+function drawMenus() {
   if (state === 'equip') drawEquip();
   else if (state === 'bossshow') drawBossShow();
   else if (state === 'title') drawTitle();
   else if (state === 'select') drawSelect();
   else if (state === 'slots') drawSlots();
   else if (state === 'stage') drawStageSel();
-  else if (state === 'confirm' && cfBack === 'stage') { drawStageSel(); drawConfirm(); }
+  else if (state === 'confirm' && cfBack === 'stage') { drawStageSel(); if (!BOXR) drawConfirm(); }
   else drawGame();
-  if (rb >= 0) drawKeyWait();
 }

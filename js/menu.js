@@ -37,17 +37,20 @@ function button(x, y, w, h, label, on, size) {
 }
 function backdrop() {
   var i;
+  if (BOXR) return;
   ctx.fillStyle = '#0f4a5c';
-  ctx.fillRect(0, 0, W, H);
+  fillAll();
   ctx.fillStyle = 'rgba(86,112,159,0.14)';
   for (i = 0; i < W; i += 24) ctx.fillRect(i, 0, 1, H);
   for (i = 0; i < H; i += 24) ctx.fillRect(0, i, W, 1);
 }
 function header(title, sub) {
-  ctx.fillStyle = NAVY;
-  ctx.fillRect(0, 0, W, 28);
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(0, 28, W, 2);
+  if (!BOXR) {
+    ctx.fillStyle = NAVY;
+    ctx.fillRect(0, 0, W, 28);
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(0, 28, W, 2);
+  }
   ctx.save();
   ctx.transform(1, 0, -0.18, 1, 4, 0);
   drawText(title, 14, 20, 15, '#fff');
@@ -166,19 +169,21 @@ function drawSlots() {
     }
     (function (k, yy) { reg(60, yy, 286, 52, function () { if (slSel === k) pressed.Enter = true; else slSel = k; }); })(i, by);
   }
-  if (slDel >= 0) {
-    ctx.fillStyle = 'rgba(0,0,0,0.75)';
-    ctx.fillRect(0, 0, W, H);
-    panel(110, 82, 260, 100, '#ff6a5c', DEEP, 12);
-    drawText('바구니 ' + (slDel + 1) + ' 을(를) 삭제할까요?', W / 2, 116, 13, '#fff', 'center');
-    button(140, 138, 90, 28, '삭제', true, 12);
-    button(250, 138, 90, 28, '취소', false, 12);
-    reg(140, 138, 90, 28, function () { pressed.Enter = true; });
-    reg(250, 138, 90, 28, function () { pressed.Backspace = true; });
-  } else {
+  if (slDel >= 0 && !BOXR) drawSlotDel();
+  else if (slDel < 0) {
     drawText(hint('↑ ↓ 선택 · ENTER 시작/이어하기 · D 삭제', '파일을 탭해 시작/이어하기'), W / 2, 252, 10, PALE, 'center');
     back(10, 250);
   }
+}
+function drawSlotDel() {
+  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  fillAll();
+  panel(110, 82, 260, 100, '#ff6a5c', DEEP, 12);
+  drawText('바구니 ' + (slDel + 1) + ' 을(를) 삭제할까요?', W / 2, 116, 13, '#fff', 'center');
+  button(140, 138, 90, 28, '삭제', true, 12);
+  button(250, 138, 90, 28, '취소', false, 12);
+  reg(140, 138, 90, 28, function () { pressed.Enter = true; });
+  reg(250, 138, 90, 28, function () { pressed.Backspace = true; });
 }
 function drawPortrait(c, idx, x, y, sc) {
   var o = selHero[idx];
@@ -226,7 +231,7 @@ function drawStatus() {
 function drawPause() {
   var PM = ['계속하기', '스테이지 다시 시작', '스테이지 선택으로', '설정', '메인 화면으로'], i, py, on;
   ctx.fillStyle = 'rgba(5,9,20,0.72)';
-  ctx.fillRect(0, 0, W, H);
+  fillAll();
   panel(112, 30, 256, 214, GOLD, DEEP, 14);
   drawText('잠깐 쉬기', W / 2, 55, 18, GOLD, 'center');
   for (i = 0; i < 5; i++) {
@@ -240,7 +245,7 @@ function drawPause() {
 }
 function drawConfirm() {
   ctx.fillStyle = 'rgba(5,9,20,0.72)';
-  ctx.fillRect(0, 0, W, H);
+  fillAll();
   panel(108, 76, 264, 118, GOLD, DEEP, 14);
   drawText('메인 화면으로 돌아갈까요?', W / 2, 112, 13, '#fff', 'center');
   drawText('진행 중인 스테이지는 저장되지 않습니다', W / 2, 132, 9, PALE, 'center');
@@ -331,11 +336,13 @@ function drawEquip() {
     EQB.addColorStop(0, '#2a86a0');
     EQB.addColorStop(1, '#1f6f86');
   }
+  if (!BOXR) {
   ctx.fillStyle = EQBG;
-  ctx.fillRect(0, 0, W, H);
+  fillAll();
   ctx.fillStyle = 'rgba(86,112,159,0.14)';
   for (i = 0; i < W; i += 16) ctx.fillRect(i, 0, 1, H);
   for (i = 0; i < H; i += 16) ctx.fillRect(0, i, W, 1);
+  }
   p = eqSel;
   own = !!owned[p];
   drawMetal(8, 8, 150, 148, DEEP);
@@ -424,11 +431,11 @@ function drawBossShow() {
   g.addColorStop(0, S.a);
   g.addColorStop(1, S.b);
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  fillAll();
   ctx.fillStyle = S.l;
   for (i = 0; i < 30; i++) ctx.fillRect(Math.floor((i * 83 + u * (1 + i % 3) * 0.6) % W), Math.floor((i * 47 + u * 1.2) % 200), 2, 2);
   ctx.fillStyle = S.g;
-  ctx.fillRect(0, 200, W, 70);
+  ctx.fillRect(0, 200, W, BOXK ? 2000 : 70);
   ctx.fillStyle = S.u;
   ctx.fillRect(0, 200, W, 2);
   if (u >= 30 && u < 48) { ox = (Math.random() - 0.5) * 6; oy = (Math.random() - 0.5) * 6; }
@@ -441,7 +448,7 @@ function drawBossShow() {
   ctx.scale(sc, sc);
   spr('boss' + showIdx + '_' + (Math.floor(t / 16) % 2), 0, 0);
   ctx.restore();
-  if (u >= 30 && u < 40) { ctx.fillStyle = 'rgba(255,255,255,' + (1 - (u - 30) / 10) + ')'; ctx.fillRect(0, 0, W, H); }
+  if (u >= 30 && u < 40) { ctx.fillStyle = 'rgba(255,255,255,' + (1 - (u - 30) / 10) + ')'; fillAll(); }
   if (u > 36) {
     var a2 = Math.min(1, (u - 36) / 14), slide = (1 - a2) * 120;
     ctx.fillStyle = NAVY;
